@@ -1,0 +1,6 @@
+{
+  "name": "anointedhub-academy-bot",
+  "version": "1.0.0",
+  "main": "api/webhook.js",
+  "engines": { "node": ">=18" }
+}
