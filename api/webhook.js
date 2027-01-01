@@ -1,171 +1,351 @@
 const TOKEN = process.env.BOT_TOKEN;
+const API = "https://api.telegram.org/bot" + TOKEN;
 const ADMIN_ID = 6477524671;
-const API = `https://api.telegram.org/bot${TOKEN}`;
-const SUPPORT_URL = "https://t.me/anointedhubbot?start=_tgr_af17IfAxOTk0";
-const GROUP_ID = -1005894770050;
+const PAYMENT_DETAILS = process.env.PAYMENT_DETAILS || "Contact support for payment details";
+const DB_CHANNEL_ID = process.env.DB_CHANNEL_ID || "";
+export const maxDuration = 60;
 
 const FORCE = [
-  ["ANOINTEDHUB BOTS","@anointedhubbots","https://t.me/anointedhubbots"],
-  ["ANOINTEDHUB ACADEMY","@anointedhubacademy","https://t.me/anointedhubacademy"],
-  ["PremiumNestNG","@PremiumNestNG","https://t.me/PremiumNestNG"],
-  ["HOME OF SOCIAL BACKUP","@homeofsocialbackup","https://t.me/homeofsocialbackup"]
+  { name: "ᴊᴏɪɴ 1", username: "@anointedhubbots", url: "https://t.me/anointedhubbots" },
+  { name: "ᴊᴏɪɴ 2", username: "@anointedhubacademy", url: "https://t.me/anointedhubacademy" },
+  { name: "ᴊᴏɪɴ 3", username: "@PremiumNestNG", url: "https://t.me/PremiumNestNG" },
+  { name: "ᴊᴏɪɴ 4", username: "@homeofsocialbackup", url: "https://t.me/homeofsocialbackup" }
 ];
+
 const CLASSES = {
-  website:["Website Development Masterclass","₦25,000 per month",-1006095478093],
-  aivideo:["AI Video Creation Masterclass","₦20,000 per month",-1005739568340],
-  graphic:["Graphic Design Masterclass","₦15,000 per month",-1005974418806],
-  editing:["Video Editing and Clipping Masterclass","₦15,000 per month",-1005951440594],
-  bot:["Telegram Bot Development Masterclass","₦25,000 per month",-1005692277896],
-  bundle:["ALL 5 CLASSES BUNDLE","₦50,000 per month",null]
+  website: {
+    name: "ᴡᴇʙsɪᴛᴇ ᴅᴇᴠᴇʟᴏᴘᴍᴇɴᴛ",
+    price: "₦25,000",
+    channel: process.env.WEBSITE_CHANNEL_ID || "",
+    about: "Learn how to build websites with your phone, put them online, create demo websites for businesses, find clients and sell websites for money. You will learn how to talk to business owners, present your work and close deals."
+  },
+  video: {
+    name: "ᴀɪ ᴠɪᴅᴇᴏ ᴄʀᴇᴀᴛɪᴏɴ",
+    price: "₦10,000",
+    channel: process.env.VIDEO_CHANNEL_ID || "",
+    about: "Learn how to create story videos that people watch, share and follow. You will learn story ideas, scenes, characters, voice, captions and how to post videos that can grow your page and bring clients."
+  },
+  graphics: {
+    name: "ɢʀᴀᴘʜɪᴄ ᴅᴇsɪɢɴ",
+    price: "₦10,000",
+    channel: process.env.GRAPHICS_CHANNEL_ID || "",
+    about: "Learn how to design clean flyers, logos, banners and social media designs that businesses will pay for. You will learn colours, fonts, layout and how to make designs that look professional."
+  },
+  editing: {
+    name: "ᴠɪᴅᴇᴏ ᴇᴅɪᴛɪɴɢ ᴀɴᴅ ᴄʟɪᴘᴘɪɴɢ",
+    price: "₦10,000",
+    channel: process.env.EDITING_CHANNEL_ID || "",
+    about: "Learn how to edit videos and cut short clips that keep people watching. You will learn captions, cuts, sound, hooks and how to turn long videos into clips for social media."
+  },
+  bot: {
+    name: "ᴛᴇʟᴇɢʀᴀᴍ ʙᴏᴛ ᴅᴇᴠᴇʟᴏᴘᴍᴇɴᴛ",
+    price: "₦25,000",
+    channel: process.env.BOT_CHANNEL_ID || "",
+    about: "Learn how to build Telegram bots that businesses and channel owners will pay for. You will learn menus, buttons, payment flow, support bots, store bots and how to sell your bot service."
+  },
+  bundle: {
+    name: "ʙᴜɴᴅʟᴇ, ᴀʟʟ 5 ᴄʟᴀssᴇs",
+    price: "₦50,000",
+    channel: "",
+    about: "Get all 5 classes in one bundle: Website Development, AI Video Creation, Graphic Design, Video Editing and Clipping, and Telegram Bot Development. Best value if you want to learn everything and offer many services."
+  }
 };
-const CHAT_NAMES = {
-  "-1006095478093":"Website Development Masterclass",
-  "-1005739568340":"AI Video Creation Masterclass",
-  "-1005974418806":"Graphic Design Masterclass",
-  "-1005951440594":"Video Editing and Clipping Masterclass",
-  "-1005692277896":"Telegram Bot Development Masterclass",
-  "-1005894770050":"ANOINTEDHUB ACADEMY STUDENTS"
+
+const ICONS = {
+  verify: "6267225207560214192",
+  home: "6264777724741556322",
+  help: "6282730730988508620",
+  channel: "6267129592998270736",
+  another: "6267229004311303657",
+  stronger: "6285289874366928559"
 };
-const pending = {};
 
-async function tg(method,body){
-  const r = await fetch(`${API}/${method}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-  return r.json();
+function B(text, data, style, icon) {
+  const b = { text: text, callback_data: data, style: style };
+  if (ICONS[icon]) b.icon_custom_emoji_id = ICONS[icon];
+  return b;
 }
-const send=(chat_id,text,keyboard)=>tg("sendMessage",{chat_id,text,parse_mode:"HTML",reply_markup:keyboard});
-const edit=(chat_id,message_id,text,keyboard)=>tg("editMessageText",{chat_id,message_id,text,parse_mode:"HTML",reply_markup:{inline_keyboard:keyboard}});
+function BU(text, url, style, icon) {
+  const b = { text: text, url: url, style: style };
+  if (ICONS[icon]) b.icon_custom_emoji_id = ICONS[icon];
+  return b;
+}
+function BCOPY(text, copyText, style, icon) {
+  const b = { text: text, copy_text: { text: copyText }, style: style };
+  if (ICONS[icon]) b.icon_custom_emoji_id = ICONS[icon];
+  return b;
+}
 
-async function oneTimeLink(chatId,name){
-  const r = await tg("createChatInviteLink",{chat_id:chatId,name:name.slice(0,32),expire_date:Math.floor(Date.now()/1000)+86400,member_limit:1});
-  if(!r.ok) throw new Error(name+": "+(r.description||"failed"));
-  return r.result.invite_link;
+const userState = new Map();
+const userOrder = new Map();
+
+async function tg(method, body) {
+  try {
+    const r = await fetch(API + "/" + method, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    return await r.json();
+  } catch (e) {
+    return { ok: false, description: e.message };
+  }
 }
-async function setCommands(){
-  await tg("setMyCommands",{commands:[
-    {command:"start",description:"Start academy bot"},
-    {command:"menu",description:"Open menu"},
-    {command:"classes",description:"View all classes"},
-    {command:"join",description:"Join a masterclass"},
-    {command:"myaccess",description:"Check my access"},
-    {command:"support",description:"Contact support"},
-    {command:"admin",description:"Admin panel"}
-  ]});
-  await tg("setChatMenuButton",{menu_button:{type:"commands"}});
+
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
-async function joinedAll(userId){
-  for(const [,username] of FORCE){
-    const r = await tg("getChatMember",{chat_id:username,user_id:userId});
-    if(!["member","administrator","creator"].includes(r.result?.status)) return false;
+
+async function show(chatId, msgId, text, buttons) {
+  text = text + "\n\n━━━━━━━━━━━━━━━━━━━━━━";
+  const body = { chat_id: chatId, text: text, parse_mode: "HTML", reply_markup: buttons };
+  if (msgId) {
+    body.message_id = msgId;
+    const r = await tg("editMessageText", body);
+    if (r.ok) return r;
+  }
+  return tg("sendMessage", body);
+}
+
+async function isJoined(userId) {
+  for (const ch of FORCE) {
+    const r = await tg("getChatMember", { chat_id: ch.username, user_id: userId });
+    if (!r.ok) return false;
+    const s = r.result && r.result.status;
+    if (s === "left" || s === "kicked") return false;
   }
   return true;
 }
-const forceKb=()=>[...FORCE.map(([n,,url])=>[{text:"Join "+n,url}]),[{text:"I Have Joined ✅",callback_data:"check_join"}]];
-const mainKb=()=>[
-  [{text:"📚 Classes",callback_data:"classes"},{text:"💰 Prices",callback_data:"classes"}],
-  [{text:"🔥 Bundle ₦50k",callback_data:"buy_bundle"},{text:"🎧 Support",url:SUPPORT_URL}]
-];
-const classesKb=()=>[
-  [{text:"Website ₦25k",callback_data:"buy_website"},{text:"AI Video ₦20k",callback_data:"buy_aivideo"}],
-  [{text:"Graphic ₦15k",callback_data:"buy_graphic"},{text:"Editing ₦15k",callback_data:"buy_editing"}],
-  [{text:"Bot ₦25k",callback_data:"buy_bot"},{text:"Bundle ₦50k",callback_data:"buy_bundle"}],
-  [{text:"⬅️ Back",callback_data:"home"},{text:"🎧 Support",url:SUPPORT_URL}]
-];
-const WELCOME=`🎓 <b>𝗔𝗡𝗢𝗜𝗡𝗧𝗘𝗗𝗛𝗨𝗕 𝗔𝗖𝗔𝗗𝗘𝗠𝗬</b>\n\n<blockquote>Learn Skills. Build Products. Get Clients.\nPay <b>per month</b>. Private class + student group after approval.</blockquote>\n\n<b>Choose class below 👇</b>`;
-const CLASSES_TEXT=`📚 <b>𝗖𝗟𝗔𝗦𝗦𝗘𝗦 𝗣𝗘𝗥 𝗠𝗢𝗡𝗧𝗛</b>\n\n<blockquote><b>Website</b> ₦25,000 per month\n<b>AI Video</b> ₦20,000 per month\n<b>Graphic Design</b> ₦15,000 per month\n<b>Video Editing</b> ₦15,000 per month\n<b>Telegram Bot</b> ₦25,000 per month\n\n🔥 <b>ALL 5 BUNDLE</b> ₦50,000 per month\nInstead of ₦100,000 per month</blockquote>\n\n<b>Tap class to join 👇</b>`;
 
-module.exports=async(req,res)=>{
-  if(req.method!=="POST") return res.status(200).send("ANOINTEDHUB ACADEMY BOT is alive");
-  const u=req.body||{};
-  try{
-    // USER ENTER CONFIRMATION
-    if(u.chat_member){
-      const cm=u.chat_member, chatId=String(cm.chat.id), name=CHAT_NAMES[chatId];
-      const oldS=cm.old_chat_member?.status, newS=cm.new_chat_member?.status, user=cm.new_chat_member?.user;
-      if(name && user && ["left","kicked"].includes(oldS) && newS==="member"){
-        const expiry=new Date(Date.now()+30*86400000).toDateString();
-        await send(ADMIN_ID,`✅ <b>USER IS IN</b>\n\n<blockquote>User: <b>${user.first_name||""}</b> ${user.username?"@"+user.username:""}\nID: <code>${user.id}</code>\nEntered: <b>${name}</b>\nExpiry: <b>${expiry}</b></blockquote>`);
-        await send(user.id,`✅ <b>CONFIRMED: You are in!</b>\n\n<blockquote>Class: <b>${name}</b>\nAccess: <b>1 month</b>\nExpiry: <b>${expiry}</b></blockquote>\n\nStart from pinned Lesson 1. Submit assignment in student group.`);
-      }
-      return res.end();
-    }
+async function forceJoin(chatId, msgId, name) {
+  return show(chatId, msgId,
+    "ᴀɴᴏɪɴᴛᴇᴅʜᴜʙ ᴀᴄᴀᴅᴇᴍʏ\n\nHello <b>" + esc(name) + "</b>, welcome.\n\n" +
+    "<blockquote>Join all the channels below first, then press Verify to continue.</blockquote>",
+    { inline_keyboard: [
+      [BU(FORCE[0].name, FORCE[0].url, "primary", "channel"),
+       BU(FORCE[1].name, FORCE[1].url, "primary", "channel")],
+      [BU(FORCE[2].name, FORCE[2].url, "primary", "channel"),
+       BU(FORCE[3].name, FORCE[3].url, "primary", "channel")],
+      [B("ᴠᴇʀɪꜰʏ", "verify", "success", "verify"),
+       B("sᴜᴘᴘᴏʀᴛ", "support", "danger", "stronger")]
+    ]});
+}
 
-    if(u.callback_query){
-      const q=u.callback_query,chatId=q.message.chat.id,msgId=q.message.message_id,userId=q.from.id,data=q.data;
-      await tg("answerCallbackQuery",{callback_query_id:q.id});
-      if(data==="check_join"||data==="home"){
-        if(!(await joinedAll(userId))){await edit(chatId,msgId,`⚠️ <b>Join all channels first</b>\n\n<blockquote>Join the 4 channels below, then tap <b>I Have Joined ✅</b></blockquote>`,forceKb());return res.end();}
-        await edit(chatId,msgId,WELCOME,mainKb());return res.end();
-      }
-      if(data==="classes"){await edit(chatId,msgId,CLASSES_TEXT,classesKb());return res.end();}
-      if(data.startsWith("buy_")){
-        const key=data.replace("buy_","");pending[userId]=key;
-        const [name,price]=CLASSES[key];
-        await edit(chatId,msgId,`✅ <b>${name}</b>\n\n<blockquote>💰 <b>${price}</b>\n\nBank: <b>OPay</b>\nAccount Number: <code>6495685019</code>\nAccount Name: <b>ANOINTED IFECHIDERE ACHILEFU</b></blockquote>\n\nAfter payment, <b>send screenshot here</b>.\nWrite class name under screenshot.`,[[{text:"⬅️ Classes",callback_data:"classes"},{text:"🎧 Support",url:SUPPORT_URL}]]);
-        return res.end();
-      }
-      if(data.startsWith("approve_")||data.startsWith("reject_")){
-        if(userId!==ADMIN_ID)return res.end();
-        const [,targetId,key]=data.split("_");
-        const isPhoto=!!q.message.photo;
-        const editAdmin=async(txt)=>{
-          await tg("editMessageReplyMarkup",{chat_id:chatId,message_id:msgId,reply_markup:{inline_keyboard:[]}});
-          if(isPhoto) await tg("editMessageCaption",{chat_id:chatId,message_id:msgId,caption:txt,parse_mode:"HTML"});
-          else await tg("editMessageText",{chat_id:chatId,message_id:msgId,text:txt,parse_mode:"HTML"});
-        };
-        if(data.startsWith("reject_")){
-          await send(targetId,`❌ <b>Payment not approved</b>\n\n<blockquote>Send clear screenshot again or contact support.</blockquote>`,{inline_keyboard:[[{text:"🎧 Support",url:SUPPORT_URL}]]});
-          await editAdmin(`❌ <b>REJECTED</b>\nUser <code>${targetId}</code> notified.`);
-          await send(ADMIN_ID,`❌ <b>Rejected</b> user <code>${targetId}</code> - ${CLASSES[key][0]}`);
-          return res.end();
-        }
-        try{
-          const buttons=[];
-          if(key==="bundle"){
-            for(const k of ["website","aivideo","graphic","editing","bot"]){
-              buttons.push([{text:"Join "+CLASSES[k][0].replace(" Masterclass",""),url:await oneTimeLink(CLASSES[k][2],CLASSES[k][0])}]);
-            }
-          }else{
-            buttons.push([{text:"🎓 Join Private Class",url:await oneTimeLink(CLASSES[key][2],CLASSES[key][0])}]);
-          }
-          buttons.push([{text:"👥 Join Student Group",url:await oneTimeLink(GROUP_ID,"Student Group")}]);
-          await send(targetId,`🎉 <b>PAYMENT SUCCESSFUL ✅</b>\n\n<blockquote>Class: <b>${CLASSES[key][0]}</b>\nAmount: <b>${CLASSES[key][1]}</b>\nAccess: <b>1 month</b></blockquote>\n\n<b>Your one-time invite link below 👇</b>\nLink expires <b>after you enter</b> or after <b>24 hours</b>.`,{inline_keyboard:buttons});
-          await editAdmin(`✅ <b>SUCCESSFUL - APPROVED</b>\n\nUser: <code>${targetId}</code>\nClass: <b>${CLASSES[key][0]}</b>\nOne-time link sent to user.`);
-          await send(ADMIN_ID,`✅ <b>SUCCESSFUL</b>\n\n<blockquote>User <code>${targetId}</code> approved\nClass: <b>${CLASSES[key][0]}</b>\nOne-time link sent. Waiting user to enter.</blockquote>`);
-        }catch(e){
-          await editAdmin(`⚠️ <b>Link generation failed</b>\n${e.message}`);
-          await send(ADMIN_ID,`⚠️ <b>Failed</b>\n<blockquote>${e.message}</blockquote>`);
-        }
-        return res.end();
-      }
-    }
-
-    const m=u.message; if(!m)return res.end();
-    const chatId=m.chat.id,userId=m.from.id,text=m.text||"";
-    if(text==="/start"||text==="/menu"){
-      await setCommands();
-      await send(chatId,"⏳",{remove_keyboard:true});
-      if(!(await joinedAll(userId))) await send(chatId,`👋 <b>𝗔𝗡𝗢𝗜𝗡𝗧𝗘𝗗𝗛𝗨𝗕 𝗔𝗖𝗔𝗗𝗘𝗠𝗬</b>\n\n<blockquote>First join our <b>4 channels</b> below 👇</blockquote>`,{inline_keyboard:forceKb()});
-      else await send(chatId,WELCOME,{inline_keyboard:mainKb()});
-      return res.end();
-    }
-    if(text==="/classes"||text==="/join"){
-      if(!(await joinedAll(userId))) await send(chatId,`⚠️ <b>Join all channels first</b>`,{inline_keyboard:forceKb()});
-      else await send(chatId,CLASSES_TEXT,{inline_keyboard:classesKb()});
-      return res.end();
-    }
-    if(text==="/myaccess"){await send(chatId,`👥 <b>My Access</b>\n\n<blockquote>Access sent <b>after payment approval</b> with one-time link.</blockquote>`,{inline_keyboard:classesKb()});return res.end();}
-    if(text==="/support"){await send(chatId,`🎧 <b>Support</b>\n\n<blockquote>Tap button below 👇</blockquote>`,{inline_keyboard:[[{text:"🎧 Open Support",url:SUPPORT_URL}]]});return res.end();}
-    if(text==="/admin"&&userId===ADMIN_ID){await send(chatId,`🔐 <b>Admin Panel</b>\n\n<blockquote>Approve = Successful + one-time link.\nUser enter = bot notify you <b>USER IS IN</b>.</blockquote>`);return res.end();}
-    if(m.photo||text){
-      const caption=m.caption||text||"",low=caption.toLowerCase();
-      const key=pending[userId]||(low.includes("website")?"website":low.includes("graphic")?"graphic":low.includes("edit")?"editing":low.includes("bot")?"bot":low.includes("ai")?"aivideo":"bundle");
-      const info=`💰 <b>NEW PAYMENT PROOF</b>\n\n<blockquote>User: <b>${m.from.first_name||""}</b> ${m.from.username?"@"+m.from.username:""}\nID: <code>${userId}</code>\nClass: <b>${CLASSES[key][0]}</b>\nPrice: <b>${CLASSES[key][1]}</b>\nNote: ${caption}</blockquote>`;
-      const kb=[[{text:"✅ Approve",callback_data:`approve_${userId}_${key}`},{text:"❌ Reject",callback_data:`reject_${userId}_${key}`}]];
-      if(m.photo) await tg("sendPhoto",{chat_id:ADMIN_ID,photo:m.photo[m.photo.length-1].file_id,caption:info,parse_mode:"HTML",reply_markup:{inline_keyboard:kb}});
-      else await send(ADMIN_ID,info,{inline_keyboard:kb});
-      await send(chatId,`✅ <b>Payment proof received</b>\n\n<blockquote>Admin will verify and approve.\nOne-time link will be sent here.</blockquote>`);
-      return res.end();
-    }
-  }catch(e){console.error(e);}
-  res.end();
+const HOME = {
+  inline_keyboard: [
+    [B("ᴄʟᴀssᴇs", "classes", "success", "channel"),
+     B("ᴘʀɪᴄᴇs", "prices", "primary", "verify")],
+    [B("ʙᴜɴᴅʟᴇ", "class:bundle", "danger", "stronger"),
+     B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "help")]
+  ]
 };
+
+function homeText(name) {
+  return "ᴀɴᴏɪɴᴛᴇᴅʜᴜʙ ᴀᴄᴀᴅᴇᴍʏ\n\nHello <b>" + esc(name) + "</b>, welcome.\n\n" +
+    "<blockquote>Learn Skills. Build Products. Get Clients.\n\nPay monthly. Private class and student group after approval.</blockquote>\n\n" +
+    "Choose what you want to do:";
+}
+
+async function classesMenu(chatId, msgId) {
+  return show(chatId, msgId,
+    "ᴄʟᴀssᴇs\n\n<blockquote>Choose a class below to see what you will learn and the price before you pay.</blockquote>",
+    { inline_keyboard: [
+      [B("ᴡᴇʙsɪᴛᴇ", "class:website", "success", "channel"),
+       B("ᴀɪ ᴠɪᴅᴇᴏ", "class:video", "primary", "channel")],
+      [B("ɢʀᴀᴘʜɪᴄs", "class:graphics", "primary", "channel"),
+       B("ᴇᴅɪᴛɪɴɢ", "class:editing", "primary", "channel")],
+      [B("ʙᴏᴛ ᴅᴇᴠ", "class:bot", "success", "channel"),
+       B("ʙᴜɴᴅʟᴇ", "class:bundle", "danger", "stronger")],
+      [B("ʜᴏᴍᴇ", "home", "danger", "home"),
+       B("ᴘʀɪᴄᴇs", "prices", "primary", "verify")]
+    ]});
+}
+
+async function pricesMenu(chatId, msgId) {
+  return show(chatId, msgId,
+    "ᴘʀɪᴄᴇs\n\n<blockquote>Website Development: ₦25,000 / month\nAI Video Creation: ₦10,000 / month\nGraphic Design: ₦10,000 / month\nVideo Editing and Clipping: ₦10,000 / month\nTelegram Bot Development: ₦25,000 / month\n\nBundle, all 5 classes: ₦50,000 / month</blockquote>",
+    { inline_keyboard: [
+      [B("ᴄʟᴀssᴇs", "classes", "success", "channel"),
+       B("ʙᴜɴᴅʟᴇ", "class:bundle", "danger", "stronger")],
+      [B("ʜᴏᴍᴇ", "home", "danger", "home"),
+       B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "help")]
+    ]});
+}
+
+async function classMenu(chatId, msgId, key) {
+  const c = CLASSES[key];
+  return show(chatId, msgId,
+    c.name + "\n\n<blockquote>" + c.about + "\n\nPrivate class and student group included.\nPay monthly. Access is given after approval.\n\nPrice: " + c.price + " / month</blockquote>",
+    { inline_keyboard: [
+      [B("ᴘᴀʏ ɴᴏᴡ", "pay:" + key, "success", "verify"),
+       B("ᴄʟᴀssᴇs", "classes", "primary", "channel")],
+      [B("ʜᴏᴍᴇ", "home", "danger", "home"),
+       B("ᴘʀɪᴄᴇs", "prices", "primary", "another")]
+    ]});
+}
+
+async function payMenu(chatId, msgId, key) {
+  const c = CLASSES[key];
+  userOrder.set(chatId, key);
+  return show(chatId, msgId,
+    "ᴘᴀʏᴍᴇɴᴛ\n\n<blockquote>Class: " + c.name + "\nAmount: " + c.price + " / month\n\nTap payment details to copy:</blockquote>\n" +
+    "<code>" + esc(PAYMENT_DETAILS) + "</code>\n\n" +
+    "<blockquote>After payment, press I Have Paid and send your proof.</blockquote>",
+    { inline_keyboard: [
+      [BCOPY("ᴄᴏᴘʏ ᴅᴇᴛᴀɪʟs", PAYMENT_DETAILS, "primary", "another"),
+       B("ɪ ʜᴀᴠᴇ ᴘᴀɪᴅ", "paid", "success", "verify")],
+      [B("ʙᴀᴄᴋ", "class:" + key, "primary", "another"),
+       B("ʜᴏᴍᴇ", "home", "danger", "home")]
+    ]});
+}
+
+async function makeInvite(channelId) {
+  if (!channelId) return "";
+  const r = await tg("createChatInviteLink", {
+    chat_id: channelId,
+    member_limit: 1,
+    expire_date: Math.floor(Date.now() / 1000) + 86400
+  });
+  return r.ok && r.result ? r.result.invite_link : "";
+}
+
+async function approveStudent(chatId, key) {
+  const rows = [];
+  if (key === "bundle") {
+    for (const k of ["website", "video", "graphics", "editing", "bot"]) {
+      const link = await makeInvite(CLASSES[k].channel);
+      if (link) rows.push([BU(CLASSES[k].name, link, "success", "channel")]);
+    }
+  } else {
+    const link = await makeInvite(CLASSES[key].channel);
+    if (link) rows.push([BU("ᴊᴏɪɴ ᴄʟᴀss", link, "success", "channel")]);
+  }
+  if (!rows.length) {
+    rows.push([BU("sᴜᴘᴘᴏʀᴛ", "https://t.me/anointedhubbot?start=_tgr_af17IfAxOTk0", "success", "help")]);
+  }
+  rows.push([B("ʜᴏᴍᴇ", "home", "danger", "home"),
+             B("ᴄʟᴀssᴇs", "classes", "primary", "channel")]);
+
+  await show(chatId, null,
+    "sᴜᴄᴄᴇssꜰᴜʟ ✅\n\n<blockquote>Payment confirmed. Welcome to ANOINTEDHUB ACADEMY.\n\nClass: " + CLASSES[key].name + "\n\nPress the button below to join. This link works for one person only and expires after you enter.</blockquote>",
+    { inline_keyboard: rows });
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return res.status(200).send("Academy Bot running");
+  const u = req.body || {};
+  try {
+    if (u.message) {
+      const m = u.message;
+      const chatId = m.chat.id;
+      const userId = m.from.id;
+      const name = (m.from && m.from.first_name) || "friend";
+      const username = m.from.username ? "@" + m.from.username : "no username";
+      const raw = (m.text || "").trim();
+      const premium = (m.entities || []).filter(function (e) { return e.type === "custom_emoji"; });
+
+      if (premium.length) {
+        await tg("sendMessage", { chat_id: chatId,
+          text: "Premium Icon ID:\n" + premium.map(function (e) { return e.custom_emoji_id; }).join("\n") });
+      } else if (userState.get(chatId) === "proof") {
+        userState.set(chatId, "");
+        const key = userOrder.get(chatId) || "bundle";
+        const c = CLASSES[key];
+        const caption =
+          "New Academy payment proof\nStudent: " + name + " " + username +
+          "\nID: " + userId + "\nClass: " + c.name + "\nAmount: " + c.price;
+        const buttons = { inline_keyboard: [[
+          B("ᴀᴘᴘʀᴏᴠᴇ", "approve:" + chatId + ":" + key, "success", "verify"),
+          B("ʀᴇᴊᴇᴄᴛ", "reject:" + chatId, "danger", "stronger")
+        ]]};
+
+        if (m.photo) {
+          await tg("sendPhoto", { chat_id: ADMIN_ID,
+            photo: m.photo[m.photo.length - 1].file_id,
+            caption: caption, reply_markup: buttons });
+        } else {
+          await tg("sendMessage", { chat_id: ADMIN_ID,
+            text: caption + "\nProof: " + raw, reply_markup: buttons });
+        }
+        if (DB_CHANNEL_ID) {
+          await tg("sendMessage", { chat_id: DB_CHANNEL_ID, text: caption + "\nStatus: pending" });
+        }
+        await show(chatId, null,
+          "<blockquote>Proof received. Please wait for approval. You will get your private class link here after approval.</blockquote>",
+          HOME);
+      } else if (!(await isJoined(userId))) {
+        await forceJoin(chatId, null, name);
+      } else {
+        userState.set(chatId, "");
+        await show(chatId, null, homeText(name), HOME);
+      }
+    }
+
+    if (u.callback_query) {
+      const q = u.callback_query;
+      const chatId = q.message.chat.id;
+      const msgId = q.message.message_id;
+      const userId = q.from.id;
+      const name = (q.from && q.from.first_name) || "friend";
+      const data = q.data;
+      await tg("answerCallbackQuery", { callback_query_id: q.id });
+
+      if (data === "support") {
+        await show(chatId, msgId,
+          "<blockquote>Contact support below. Tell support the class you want or the payment you made.</blockquote>",
+          { inline_keyboard: [
+            [BU("ᴏᴘᴇɴ sᴜᴘᴘᴏʀᴛ", "https://t.me/anointedhubbot?start=_tgr_af17IfAxOTk0", "success", "help"),
+             B("ʜᴏᴍᴇ", "home", "danger", "home")]
+          ]});
+      } else if (data.startsWith("approve:") && userId === ADMIN_ID) {
+        const parts = data.split(":");
+        const target = Number(parts[1]);
+        const key = parts[2];
+        if (DB_CHANNEL_ID) {
+          await tg("sendMessage", { chat_id: DB_CHANNEL_ID,
+            text: "Approved\nStudent ID: " + target + "\nClass: " + CLASSES[key].name +
+              "\nDate: " + new Date().toISOString() });
+        }
+        await approveStudent(target, key);
+        await tg("answerCallbackQuery", { callback_query_id: q.id, text: "Approved", show_alert: true });
+      } else if (data.startsWith("reject:") && userId === ADMIN_ID) {
+        const target = Number(data.split(":")[1]);
+        await show(target, null,
+          "<blockquote>We could not confirm your payment. Please contact support.</blockquote>", HOME);
+        await tg("answerCallbackQuery", { callback_query_id: q.id, text: "Rejected", show_alert: true });
+      } else if (data === "verify") {
+        if (await isJoined(userId)) {
+          await show(chatId, msgId, homeText(name), HOME);
+        } else {
+          await tg("answerCallbackQuery", { callback_query_id: q.id,
+            text: "Join all channels first.", show_alert: true });
+          await forceJoin(chatId, msgId, name);
+        }
+      } else if (!(await isJoined(userId))) {
+        await forceJoin(chatId, msgId, name);
+      } else if (data === "home") {
+        userState.set(chatId, "");
+        await show(chatId, msgId, homeText(name), HOME);
+      } else if (data === "classes") {
+        await classesMenu(chatId, msgId);
+      } else if (data === "prices") {
+        await pricesMenu(chatId, msgId);
+      } else if (data.startsWith("class:")) {
+        await classMenu(chatId, msgId, data.split(":")[1]);
+      } else if (data.startsWith("pay:")) {
+        await payMenu(chatId, msgId, data.split(":")[1]);
+      } else if (data === "paid") {
+        userState.set(chatId, "proof");
+        await show(chatId, msgId,
+          "<blockquote>Send your payment proof now. Send screenshot or transaction details.</blockquote>",
+          { inline_keyboard: [
+            [B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"),
+             B("ᴄʟᴀssᴇs", "classes", "primary", "channel")]
+          ]});
+      }
+    }
+  } catch (e) {
+    console.error(e);
+  }
+  return res.status(200).json({ ok: true });
+}
