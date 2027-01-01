@@ -3,7 +3,7 @@ const API = "https://api.telegram.org/bot" + TOKEN;
 const ADMIN_ID = 6477524671;
 const ACCOUNT_NUMBER = "6495685019";
 const BANK_NAME = "O" + "Pay";
-const DB_CHANNEL_ID = process.env.DB_CHANNEL_ID || "";
+const DB_CHANNEL_ID = process.env.DB_CHANNEL_ID || process.env.DATABASE_CHANNEL_ID || "";
 export const maxDuration = 60;
 
 const FORCE = [
@@ -17,31 +17,31 @@ const CLASSES = {
   website: {
     name: "ᴡᴇʙsɪᴛᴇ ᴅᴇᴠᴇʟᴏᴘᴍᴇɴᴛ",
     price: "₦25,000",
-    channel: process.env.WEBSITE_CHANNEL_ID || "",
+    channel: process.env.WEBSITE_CHANNEL_ID || process.env.WEBSITE_ID || process.env.CHANNEL_WEBSITE || "",
     about: "Learn how to build websites with your phone, put them online, create demo websites for businesses, find clients and sell websites for money. You will learn how to talk to business owners, present your work and close deals."
   },
   video: {
     name: "ᴀɪ ᴠɪᴅᴇᴏ ᴄʀᴇᴀᴛɪᴏɴ",
     price: "₦10,000",
-    channel: process.env.VIDEO_CHANNEL_ID || "",
+    channel: process.env.VIDEO_CHANNEL_ID || process.env.AI_VIDEO_CHANNEL_ID || process.env.VIDEO_ID || "",
     about: "Learn how to create story videos that people watch, share and follow. You will learn story ideas, scenes, characters, voice, captions and how to post videos that can grow your page and bring clients."
   },
   graphics: {
     name: "ɢʀᴀᴘʜɪᴄ ᴅᴇsɪɢɴ",
     price: "₦10,000",
-    channel: process.env.GRAPHICS_CHANNEL_ID || "",
+    channel: process.env.GRAPHICS_CHANNEL_ID || process.env.GRAPHIC_CHANNEL_ID || process.env.GRAPHICS_ID || "",
     about: "Learn how to design clean flyers, logos, banners and social media designs that businesses will pay for. You will learn colours, fonts, layout and how to make designs that look professional."
   },
   editing: {
     name: "ᴠɪᴅᴇᴏ ᴇᴅɪᴛɪɴɢ ᴀɴᴅ ᴄʟɪᴘᴘɪɴɢ",
     price: "₦10,000",
-    channel: process.env.EDITING_CHANNEL_ID || "",
+    channel: process.env.EDITING_CHANNEL_ID || process.env.CLIPPING_CHANNEL_ID || process.env.EDITING_ID || "",
     about: "Learn how to edit videos and cut short clips that keep people watching. You will learn captions, cuts, sound, hooks and how to turn long videos into clips for social media."
   },
   bot: {
     name: "ᴛᴇʟᴇɢʀᴀᴍ ʙᴏᴛ ᴅᴇᴠᴇʟᴏᴘᴍᴇɴᴛ",
     price: "₦25,000",
-    channel: process.env.BOT_CHANNEL_ID || "",
+    channel: process.env.BOT_CHANNEL_ID || process.env.TELEGRAM_BOT_CHANNEL_ID || process.env.BOT_ID || "",
     about: "Learn how to build Telegram bots that businesses and channel owners will pay for. You will learn menus, buttons, payment flow, support bots, store bots and how to sell your bot service."
   },
   bundle: {
@@ -211,6 +211,7 @@ async function makeInvite(channelId) {
     member_limit: 1,
     expire_date: Math.floor(Date.now() / 1000) + 86400
   });
+  if (!r.ok) console.error("Invite error", channelId, r.description);
   return r.ok && r.result ? r.result.invite_link : "";
 }
 
@@ -249,7 +250,11 @@ export default async function handler(req, res) {
       const raw = (m.text || "").trim();
       const premium = (m.entities || []).filter(function (e) { return e.type === "custom_emoji"; });
 
-      if (premium.length) {
+      if (m.forward_from_chat && userId === ADMIN_ID) {
+        await tg("sendMessage", { chat_id: chatId,
+          text: "Channel: " + (m.forward_from_chat.title || "") +
+            "\nChannel ID:\n" + m.forward_from_chat.id });
+      } else if (premium.length) {
         await tg("sendMessage", { chat_id: chatId,
           text: "Premium Icon ID:\n" + premium.map(function (e) { return e.custom_emoji_id; }).join("\n") });
       } else if (userState.get(chatId) === "proof") {
