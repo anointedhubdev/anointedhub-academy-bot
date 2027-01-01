@@ -1,15 +1,16 @@
 const TOKEN = process.env.BOT_TOKEN;
 const API = "https://api.telegram.org/bot" + TOKEN;
 const ADMIN_ID = 6477524671;
-const PAYMENT_DETAILS = process.env.PAYMENT_DETAILS || "Contact support for payment details";
+const PAYMENT_DETAILS = "Account Number: 6495685019\nBank: 【entity-OPay¦canonical_name=OPay】\nAccount Name: ANOINTED IFECHIDERE ACHILEFU";
+const ACCOUNT_NUMBER = "6495685019";
 const DB_CHANNEL_ID = process.env.DB_CHANNEL_ID || "";
 export const maxDuration = 60;
 
 const FORCE = [
-  { name: "ᴊᴏɪɴ 1", username: "@anointedhubbots", url: "https://t.me/anointedhubbots" },
-  { name: "ᴊᴏɪɴ 2", username: "@anointedhubacademy", url: "https://t.me/anointedhubacademy" },
-  { name: "ᴊᴏɪɴ 3", username: "@PremiumNestNG", url: "https://t.me/PremiumNestNG" },
-  { name: "ᴊᴏɪɴ 4", username: "@homeofsocialbackup", url: "https://t.me/homeofsocialbackup" }
+  { name: "ᴊᴏɪɴ 𝟣", username: "@anointedhubbots", url: "https://t.me/anointedhubbots" },
+  { name: "ᴊᴏɪɴ 𝟤", username: "@anointedhubacademy", url: "https://t.me/anointedhubacademy" },
+  { name: "ᴊᴏɪɴ 𝟥", username: "@PremiumNestNG", url: "https://t.me/PremiumNestNG" },
+  { name: "ᴊᴏɪɴ 𝟦", username: "@homeofsocialbackup", url: "https://t.me/homeofsocialbackup" }
 ];
 
 const CLASSES = {
@@ -44,7 +45,7 @@ const CLASSES = {
     about: "Learn how to build Telegram bots that businesses and channel owners will pay for. You will learn menus, buttons, payment flow, support bots, store bots and how to sell your bot service."
   },
   bundle: {
-    name: "ʙᴜɴᴅʟᴇ, ᴀʟʟ 5 ᴄʟᴀssᴇs",
+    name: "ʙᴜɴᴅʟᴇ, ᴀʟʟ 𝟧 ᴄʟᴀssᴇs",
     price: "₦50,000",
     channel: "",
     about: "Get all 5 classes in one bundle: Website Development, AI Video Creation, Graphic Design, Video Editing and Clipping, and Telegram Bot Development. Best value if you want to learn everything and offer many services."
@@ -52,12 +53,15 @@ const CLASSES = {
 };
 
 const ICONS = {
+  classes: "6267129592998270736",
+  prices: "6267225207560214192",
+  bundle: "6285289874366928559",
+  support: "6282730730988508620",
   verify: "6267225207560214192",
   home: "6264777724741556322",
-  help: "6282730730988508620",
   channel: "6267129592998270736",
   another: "6267229004311303657",
-  stronger: "6285289874366928559"
+  reject: "6285289874366928559"
 };
 
 function B(text, data, style, icon) {
@@ -97,7 +101,7 @@ function esc(s) {
 }
 
 async function show(chatId, msgId, text, buttons) {
-  text = text + "\n\n━━━━━━━━━━━━━━━━━━━━━━";
+  text = text + "\n\n━━━━━━━━━━━━━━━━━━━━";
   const body = { chat_id: chatId, text: text, parse_mode: "HTML", reply_markup: buttons };
   if (msgId) {
     body.message_id = msgId;
@@ -127,16 +131,16 @@ async function forceJoin(chatId, msgId, name) {
       [BU(FORCE[2].name, FORCE[2].url, "primary", "channel"),
        BU(FORCE[3].name, FORCE[3].url, "primary", "channel")],
       [B("ᴠᴇʀɪꜰʏ", "verify", "success", "verify"),
-       B("sᴜᴘᴘᴏʀᴛ", "support", "danger", "stronger")]
+       B("sᴜᴘᴘᴏʀᴛ", "support", "danger", "support")]
     ]});
 }
 
 const HOME = {
   inline_keyboard: [
-    [B("ᴄʟᴀssᴇs", "classes", "success", "channel"),
-     B("ᴘʀɪᴄᴇs", "prices", "primary", "verify")],
-    [B("ʙᴜɴᴅʟᴇ", "class:bundle", "danger", "stronger"),
-     B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "help")]
+    [B("ᴄʟᴀssᴇs", "classes", "success", "classes"),
+     B("ᴘʀɪᴄᴇs", "prices", "primary", "prices")],
+    [B("ʙᴜɴᴅʟᴇ", "class:bundle", "danger", "bundle"),
+     B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]
   ]
 };
 
@@ -150,14 +154,14 @@ async function classesMenu(chatId, msgId) {
   return show(chatId, msgId,
     "ᴄʟᴀssᴇs\n\n<blockquote>Choose a class below to see what you will learn and the price before you pay.</blockquote>",
     { inline_keyboard: [
-      [B("ᴡᴇʙsɪᴛᴇ", "class:website", "success", "channel"),
-       B("ᴀɪ ᴠɪᴅᴇᴏ", "class:video", "primary", "channel")],
-      [B("ɢʀᴀᴘʜɪᴄs", "class:graphics", "primary", "channel"),
-       B("ᴇᴅɪᴛɪɴɢ", "class:editing", "primary", "channel")],
-      [B("ʙᴏᴛ ᴅᴇᴠ", "class:bot", "success", "channel"),
-       B("ʙᴜɴᴅʟᴇ", "class:bundle", "danger", "stronger")],
+      [B("ᴡᴇʙsɪᴛᴇ", "class:website", "success", "classes"),
+       B("ᴀɪ ᴠɪᴅᴇᴏ", "class:video", "primary", "classes")],
+      [B("ɢʀᴀᴘʜɪᴄs", "class:graphics", "primary", "classes"),
+       B("ᴇᴅɪᴛɪɴɢ", "class:editing", "primary", "classes")],
+      [B("ʙᴏᴛ ᴅᴇᴠ", "class:bot", "success", "classes"),
+       B("ʙᴜɴᴅʟᴇ", "class:bundle", "danger", "bundle")],
       [B("ʜᴏᴍᴇ", "home", "danger", "home"),
-       B("ᴘʀɪᴄᴇs", "prices", "primary", "verify")]
+       B("ᴘʀɪᴄᴇs", "prices", "primary", "prices")]
     ]});
 }
 
@@ -165,10 +169,10 @@ async function pricesMenu(chatId, msgId) {
   return show(chatId, msgId,
     "ᴘʀɪᴄᴇs\n\n<blockquote>Website Development: ₦25,000 / month\nAI Video Creation: ₦10,000 / month\nGraphic Design: ₦10,000 / month\nVideo Editing and Clipping: ₦10,000 / month\nTelegram Bot Development: ₦25,000 / month\n\nBundle, all 5 classes: ₦50,000 / month</blockquote>",
     { inline_keyboard: [
-      [B("ᴄʟᴀssᴇs", "classes", "success", "channel"),
-       B("ʙᴜɴᴅʟᴇ", "class:bundle", "danger", "stronger")],
+      [B("ᴄʟᴀssᴇs", "classes", "success", "classes"),
+       B("ʙᴜɴᴅʟᴇ", "class:bundle", "danger", "bundle")],
       [B("ʜᴏᴍᴇ", "home", "danger", "home"),
-       B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "help")]
+       B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]
     ]});
 }
 
@@ -178,9 +182,9 @@ async function classMenu(chatId, msgId, key) {
     c.name + "\n\n<blockquote>" + c.about + "\n\nPrivate class and student group included.\nPay monthly. Access is given after approval.\n\nPrice: " + c.price + " / month</blockquote>",
     { inline_keyboard: [
       [B("ᴘᴀʏ ɴᴏᴡ", "pay:" + key, "success", "verify"),
-       B("ᴄʟᴀssᴇs", "classes", "primary", "channel")],
+       B("ᴄʟᴀssᴇs", "classes", "primary", "classes")],
       [B("ʜᴏᴍᴇ", "home", "danger", "home"),
-       B("ᴘʀɪᴄᴇs", "prices", "primary", "another")]
+       B("ᴘʀɪᴄᴇs", "prices", "primary", "prices")]
     ]});
 }
 
@@ -188,11 +192,11 @@ async function payMenu(chatId, msgId, key) {
   const c = CLASSES[key];
   userOrder.set(chatId, key);
   return show(chatId, msgId,
-    "ᴘᴀʏᴍᴇɴᴛ\n\n<blockquote>Class: " + c.name + "\nAmount: " + c.price + " / month\n\nTap payment details to copy:</blockquote>\n" +
-    "<code>" + esc(PAYMENT_DETAILS) + "</code>\n\n" +
+    "ᴘᴀʏᴍᴇɴᴛ\n\n<blockquote>Class: " + c.name + "\nAmount: " + c.price + " / month</blockquote>\n\n" +
+    "<blockquote>" + esc(PAYMENT_DETAILS) + "</blockquote>\n\n" +
     "<blockquote>After payment, press I Have Paid and send your proof.</blockquote>",
     { inline_keyboard: [
-      [BCOPY("ᴄᴏᴘʏ ᴅᴇᴛᴀɪʟs", PAYMENT_DETAILS, "primary", "another"),
+      [BCOPY("ᴄᴏᴘʏ ᴀᴄᴄᴏᴜɴᴛ", ACCOUNT_NUMBER, "primary", "another"),
        B("ɪ ʜᴀᴠᴇ ᴘᴀɪᴅ", "paid", "success", "verify")],
       [B("ʙᴀᴄᴋ", "class:" + key, "primary", "another"),
        B("ʜᴏᴍᴇ", "home", "danger", "home")]
@@ -221,10 +225,10 @@ async function approveStudent(chatId, key) {
     if (link) rows.push([BU("ᴊᴏɪɴ ᴄʟᴀss", link, "success", "channel")]);
   }
   if (!rows.length) {
-    rows.push([BU("sᴜᴘᴘᴏʀᴛ", "https://t.me/anointedhubbot?start=_tgr_af17IfAxOTk0", "success", "help")]);
+    rows.push([BU("sᴜᴘᴘᴏʀᴛ", "https://t.me/anointedhubbot?start=_tgr_af17IfAxOTk0", "success", "support")]);
   }
   rows.push([B("ʜᴏᴍᴇ", "home", "danger", "home"),
-             B("ᴄʟᴀssᴇs", "classes", "primary", "channel")]);
+             B("ᴄʟᴀssᴇs", "classes", "primary", "classes")]);
 
   await show(chatId, null,
     "sᴜᴄᴄᴇssꜰᴜʟ ✅\n\n<blockquote>Payment confirmed. Welcome to ANOINTEDHUB ACADEMY.\n\nClass: " + CLASSES[key].name + "\n\nPress the button below to join. This link works for one person only and expires after you enter.</blockquote>",
@@ -256,7 +260,7 @@ export default async function handler(req, res) {
           "\nID: " + userId + "\nClass: " + c.name + "\nAmount: " + c.price;
         const buttons = { inline_keyboard: [[
           B("ᴀᴘᴘʀᴏᴠᴇ", "approve:" + chatId + ":" + key, "success", "verify"),
-          B("ʀᴇᴊᴇᴄᴛ", "reject:" + chatId, "danger", "stronger")
+          B("ʀᴇᴊᴇᴄᴛ", "reject:" + chatId, "danger", "reject")
         ]]};
 
         if (m.photo) {
@@ -294,7 +298,7 @@ export default async function handler(req, res) {
         await show(chatId, msgId,
           "<blockquote>Contact support below. Tell support the class you want or the payment you made.</blockquote>",
           { inline_keyboard: [
-            [BU("ᴏᴘᴇɴ sᴜᴘᴘᴏʀᴛ", "https://t.me/anointedhubbot?start=_tgr_af17IfAxOTk0", "success", "help"),
+            [BU("ᴏᴘᴇɴ sᴜᴘᴘᴏʀᴛ", "https://t.me/anointedhubbot?start=_tgr_af17IfAxOTk0", "success", "support"),
              B("ʜᴏᴍᴇ", "home", "danger", "home")]
           ]});
       } else if (data.startsWith("approve:") && userId === ADMIN_ID) {
@@ -340,7 +344,7 @@ export default async function handler(req, res) {
           "<blockquote>Send your payment proof now. Send screenshot or transaction details.</blockquote>",
           { inline_keyboard: [
             [B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"),
-             B("ᴄʟᴀssᴇs", "classes", "primary", "channel")]
+             B("ᴄʟᴀssᴇs", "classes", "primary", "classes")]
           ]});
       }
     }
