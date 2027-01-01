@@ -35,6 +35,7 @@ function BC(t, c, s, i) { const b = { text: t, copy_text: { text: c }, style: s 
 
 const userState = new Map();
 const userOrder = new Map();
+const userDetails = new Map();
 
 async function tg(method, body) {
   try {
@@ -141,15 +142,48 @@ async function classMenu(chatId, msgId, key) {
     ]});
 }
 
-async function createVirtualAccount(chatId, key, fullName, email, phone) {
-  const parts = fullName.trim().split(/\s+/);
+async function guideMenu(chatId, msgId, key) {
+  const c = CLASSES[key];
+  return show(chatId, msgId,
+    "ʜᴏᴡ ᴛᴏ ᴘᴀʏ\n\n<blockquote>Class: " + c.name + "\nAmount: " + c.price + "\n\nStep 1: Send your full name, email and phone\nStep 2: Bot creates your personal virtual account\nStep 3: Transfer exact amount to that account\nStep 4: Bot confirms payment automatically\nStep 5: Bot sends your private class link here\n\nNo need to send proof.</blockquote>",
+    { inline_keyboard: [
+      [B("ᴄᴏɴᴛɪɴᴜᴇ", "details:" + key, "success", "verify"), B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home")],
+      [B("ᴄʟᴀssᴇs", "classes", "primary", "classes"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]
+    ]});
+}
+
+async function detailsMenu(chatId, msgId, key) {
+  userOrder.set(chatId, key);
+  userState.set(chatId, "details");
+  return show(chatId, msgId,
+    "sᴛᴇᴘ 𝟣: ʏᴏᴜʀ ᴅᴇᴛᴀɪʟs\n\n<blockquote>Send in one message like this:\n\nFull Name | email@gmail.com | 08012345678\n\nUse your real full name.\nUse email you can open.\nUse phone number that is active.\nCheck spelling before sending.</blockquote>",
+    { inline_keyboard: [
+      [B("ʙᴀᴄᴋ", "pay:" + key, "primary", "another"), B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home")],
+      [B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support"), B("ᴄʟᴀssᴇs", "classes", "success", "classes")]
+    ]});
+}
+
+async function confirmMenu(chatId, msgId) {
+  const key = userOrder.get(chatId) || "bundle";
+  const d = userDetails.get(chatId);
+  if (!d) return detailsMenu(chatId, msgId, key);
+  return show(chatId, msgId,
+    "ᴄᴏɴꜰɪʀᴍ ᴅᴇᴛᴀɪʟs\n\n<blockquote>Name: " + esc(d.name) + "\nEmail: " + esc(d.email) + "\nPhone: " + esc(d.phone) + "\n\nClass: " + CLASSES[key].name + "\nAmount: " + CLASSES[key].price + "\n\nCheck everything well before you continue.</blockquote>",
+    { inline_keyboard: [
+      [B("ᴄʀᴇᴀᴛᴇ ᴀᴄᴄᴏᴜɴᴛ", "create", "success", "verify"), B("ᴇᴅɪᴛ", "details:" + key, "primary", "another")],
+      [B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]
+    ]});
+}
+
+async function createVirtualAccount(chatId, key, d) {
+  const parts = d.name.trim().split(/\s+/);
   const first = parts[0];
   const last = parts.slice(1).join(" ") || "Student";
   const r = await fetch("https://api.pocketfi.ng/api/v1/virtual-accounts/create", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + POCKETFI_SECRET },
     body: JSON.stringify({
-      first_name: first, last_name: last, phone: phone, email: email,
+      first_name: first, last_name: last, phone: d.phone, email: d.email,
       amount: CLASSES[key].amount, type: "dynamic",
       businessId: POCKETFI_BUSINESS_ID, bank: "kuda"
     })
@@ -162,8 +196,8 @@ async function createVirtualAccount(chatId, key, fullName, email, phone) {
   }
   const order = {
     chatId: chatId, key: key, amount: CLASSES[key].amount,
-    account: String(bank.accountNumber), name: fullName,
-    email: email, phone: phone, time: Date.now()
+    account: String(bank.accountNumber), name: d.name,
+    email: d.email, phone: d.phone, time: Date.now()
   };
   const saved = await saveOrder(order);
   if (!saved) {
@@ -216,24 +250,15 @@ export default async function handler(req, res) {
       } else if (premium.length) {
         await tg("sendMessage", { chat_id: chatId, text: "Premium Icon ID:\n" + premium.map(function (e) { return e.custom_emoji_id; }).join("\n") });
       } else if (userState.get(chatId) === "details") {
-        const key = userOrder.get(chatId) || "bundle";
         const p = raw.split("|").map(function (s) { return s.trim(); });
-        if (p.length < 3 || !p[1].includes("@")) {
-          await show(chatId, null, "<blockquote>Send it like this:\n\nFull Name | email@gmail.com | 08012345678</blockquote>", HOME);
+        if (p.length < 3 || !p[1].includes("@") || p[2].replace(/\D/g, "").length < 10) {
+          await show(chatId, null,
+            "<blockquote>Details not correct. Send like this:\n\nFull Name | email@gmail.com | 08012345678</blockquote>",
+            { inline_keyboard: [[B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]] });
         } else {
           userState.set(chatId, "");
-          await tg("sendMessage", { chat_id: chatId, text: "Creating your virtual account..." });
-          const bank = await createVirtualAccount(chatId, key, p[0], p[1], p[2]);
-          if (!bank) {
-            await show(chatId, null, "<blockquote>Could not create account now. Try again or contact support.</blockquote>", HOME);
-          } else {
-            await show(chatId, null,
-              "ᴘᴀʏᴍᴇɴᴛ\n\n<blockquote>Class: " + CLASSES[key].name + "\nAmount: " + CLASSES[key].price + "\n\nBank: " + esc(bank.bankName || "Kuda") + "\nAccount Name: " + esc(bank.accountName || p[0]) + "\n\nTap account number to copy:</blockquote>\n<code>" + bank.accountNumber + "</code>\n\n<blockquote>Transfer exact amount. After payment, private class link will be sent here automatically.</blockquote>",
-              { inline_keyboard: [
-                [BC("ᴄᴏᴘʏ", String(bank.accountNumber), "primary", "another"), B("ᴄʟᴀssᴇs", "classes", "success", "classes")],
-                [B("ʜᴏᴍᴇ", "home", "danger", "home"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]
-              ]});
-          }
+          userDetails.set(chatId, { name: p[0], email: p[1], phone: p[2] });
+          await confirmMenu(chatId, null);
         }
       } else if (!(await isJoined(userId))) {
         await forceJoin(chatId, null, name);
@@ -253,7 +278,7 @@ export default async function handler(req, res) {
       await tg("answerCallbackQuery", { callback_query_id: q.id });
 
       if (data === "support") {
-        await show(chatId, msgId, "<blockquote>Contact support below.</blockquote>",
+        await show(chatId, msgId, "<blockquote>Contact support below. Tell support the class you want or payment you made.</blockquote>",
           { inline_keyboard: [[BU("ᴏᴘᴇɴ sᴜᴘᴘᴏʀᴛ", "https://t.me/anointedhubbot?start=_tgr_af17IfAxOTk0", "success", "support"), B("ʜᴏᴍᴇ", "home", "danger", "home")]] });
       } else if (data === "verify") {
         if (await isJoined(userId)) await show(chatId, msgId, homeText(name), HOME);
@@ -275,10 +300,35 @@ export default async function handler(req, res) {
       } else if (data.startsWith("pay:")) {
         const key = data.split(":")[1];
         userOrder.set(chatId, key);
-        userState.set(chatId, "details");
-        await show(chatId, msgId,
-          "ᴘᴀʏᴍᴇɴᴛ\n\n<blockquote>Class: " + CLASSES[key].name + "\nAmount: " + CLASSES[key].price + "\n\nSend details in one message:\n\nFull Name | email@gmail.com | 08012345678\n\nBot will create your virtual account.</blockquote>",
-          { inline_keyboard: [[B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"), B("ᴄʟᴀssᴇs", "classes", "primary", "classes")]] });
+        await guideMenu(chatId, msgId, key);
+      } else if (data.startsWith("details:")) {
+        await detailsMenu(chatId, msgId, data.split(":")[1]);
+      } else if (data === "create") {
+        const key = userOrder.get(chatId) || "bundle";
+        const d = userDetails.get(chatId);
+        if (!d) {
+          await detailsMenu(chatId, msgId, key);
+        } else {
+          await show(chatId, msgId,
+            "sᴛᴇᴘ 𝟤: ᴄʀᴇᴀᴛɪɴɢ ᴀᴄᴄᴏᴜɴᴛ\n\n<blockquote>Creating your virtual account, please wait...</blockquote>",
+            { inline_keyboard: [[B("ᴘʟᴇᴀsᴇ ᴡᴀɪᴛ", "home", "primary", "another"), B("sᴜᴘᴘᴏʀᴛ", "support", "danger", "support")]] });
+          const bank = await createVirtualAccount(chatId, key, d);
+          if (!bank) {
+            await show(chatId, null,
+              "<blockquote>Could not create account now. Check your details and try again, or contact support.</blockquote>",
+              { inline_keyboard: [
+                [B("ᴛʀʏ ᴀɢᴀɪɴ", "details:" + key, "success", "verify"), B("sᴜᴘᴘᴏʀᴛ", "support", "danger", "support")],
+                [B("ʜᴏᴍᴇ", "home", "primary", "home"), B("ᴄʟᴀssᴇs", "classes", "primary", "classes")]
+              ]});
+          } else {
+            await show(chatId, null,
+              "sᴛᴇᴘ 𝟥: ᴛʀᴀɴsꜰᴇʀ\n\n<blockquote>Class: " + CLASSES[key].name + "\nAmount: " + CLASSES[key].price + "\n\nBank: " + esc(bank.bankName || "Kuda") + "\nAccount Name: " + esc(bank.accountName || d.name) + "\n\nTap account number to copy:</blockquote>\n<code>" + bank.accountNumber + "</code>\n\n<blockquote>Transfer exact amount only.\nDo not transfer twice.\nAfter payment, wait here. Your private class link will come automatically.\nNo need to send proof.</blockquote>",
+              { inline_keyboard: [
+                [BC("ᴄᴏᴘʏ", String(bank.accountNumber), "primary", "another"), B("ᴄʟᴀssᴇs", "classes", "success", "classes")],
+                [B("ʜᴏᴍᴇ", "home", "danger", "home"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]
+              ]});
+          }
+        }
       }
     }
   } catch (e) { console.error(e); }
