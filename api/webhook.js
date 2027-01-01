@@ -1,7 +1,6 @@
 const TOKEN = process.env.BOT_TOKEN;
 const API = "https://api.telegram.org/bot" + TOKEN;
 const ADMIN_ID = 6477524671;
-const PAYMENT_DETAILS = "Account Number: 6495685019\nBank: 【entity-OPay¦canonical_name=OPay】\nAccount Name: ANOINTED IFECHIDERE ACHILEFU";
 const ACCOUNT_NUMBER = "6495685019";
 const DB_CHANNEL_ID = process.env.DB_CHANNEL_ID || "";
 export const maxDuration = 60;
@@ -193,7 +192,8 @@ async function payMenu(chatId, msgId, key) {
   userOrder.set(chatId, key);
   return show(chatId, msgId,
     "ᴘᴀʏᴍᴇɴᴛ\n\n<blockquote>Class: " + c.name + "\nAmount: " + c.price + " / month</blockquote>\n\n" +
-    "<blockquote>" + esc(PAYMENT_DETAILS) + "</blockquote>\n\n" +
+    "<blockquote>Bank: 【entity-OPay¦canonical_name=OPay】\nAccount Name: ANOINTED IFECHIDERE ACHILEFU\n\nTap account number to copy:</blockquote>\n" +
+    "<code>" + ACCOUNT_NUMBER + "</code>\n\n" +
     "<blockquote>After payment, press I Have Paid and send your proof.</blockquote>",
     { inline_keyboard: [
       [BCOPY("ᴄᴏᴘʏ ᴀᴄᴄᴏᴜɴᴛ", ACCOUNT_NUMBER, "primary", "another"),
