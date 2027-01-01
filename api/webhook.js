@@ -250,7 +250,21 @@ export default async function handler(req, res) {
       const raw = (m.text || "").trim();
       const premium = (m.entities || []).filter(function (e) { return e.type === "custom_emoji"; });
 
-      if (m.forward_from_chat && userId === ADMIN_ID) {
+      if (raw === "/check" && userId === ADMIN_ID) {
+        let out = "Channel ID check:\n";
+        for (const k of ["website", "video", "graphics", "editing", "bot"]) {
+          const id = CLASSES[k].channel;
+          out += k + ": " + (id ? "added ..." + String(id).slice(-4) : "EMPTY") + "\n";
+          if (id) {
+            const test = await tg("createChatInviteLink", {
+              chat_id: id, member_limit: 1,
+              expire_date: Math.floor(Date.now() / 1000) + 3600
+            });
+            out += "  invite: " + (test.ok ? "WORKING" : test.description) + "\n";
+          }
+        }
+        await tg("sendMessage", { chat_id: chatId, text: out });
+      } else if (m.forward_from_chat && userId === ADMIN_ID) {
         await tg("sendMessage", { chat_id: chatId,
           text: "Channel: " + (m.forward_from_chat.title || "") +
             "\nChannel ID:\n" + m.forward_from_chat.id });
