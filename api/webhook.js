@@ -2,8 +2,8 @@ const TOKEN = process.env.BOT_TOKEN;
 const API = "https://api.telegram.org/bot" + TOKEN;
 const ADMIN_ID = 6477524671;
 const DB_CHANNEL_ID = process.env.DB_CHANNEL_ID || "-1005842632395";
-const POCKETFI_SECRET = process.env.POCKETFI_SECRET_KEY || "";
-const POCKETFI_BUSINESS_ID = process.env.POCKETFI_BUSINESS_ID || "";
+const POCKETFI_SECRET = (process.env.POCKETFI_SECRET_KEY || "").trim();
+const POCKETFI_BUSINESS_ID = (process.env.POCKETFI_BUSINESS_ID || "").trim();
 export const maxDuration = 60;
 
 const FORCE = [
@@ -179,31 +179,66 @@ async function createVirtualAccount(chatId, key, d) {
   const parts = d.name.trim().split(/\s+/);
   const first = parts[0];
   const last = parts.slice(1).join(" ") || "Student";
-  const r = await fetch("https://api.pocketfi.ng/api/v1/virtual-accounts/create", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + POCKETFI_SECRET },
-    body: JSON.stringify({
-      first_name: first, last_name: last, phone: d.phone, email: d.email,
-      amount: CLASSES[key].amount, type: "dynamic",
-      businessId: POCKETFI_BUSINESS_ID, bank: "kuda"
-    })
-  });
-  const data = await r.json().catch(function () { return {}; });
-  const bank = data.banks && data.banks[0] ? data.banks[0] : null;
+
+  const payload = {
+    first_name: first,
+    last_name: last,
+    phone: d.phone,
+    email: d.email,
+    amount: CLASSES[key].amount,
+    type: "dynamic",
+    businessId: POCKETFI_BUSINESS_ID,
+    business_id: POCKETFI_BUSINESS_ID,
+    bank: "kuda"
+  };
+
+  const authTries = [
+    { "Authorization": "Bearer " + POCKETFI_SECRET },
+    { "Authorization": POCKETFI_SECRET },
+    { "x-api-key": POCKETFI_SECRET },
+    { "api-key": POCKETFI_SECRET },
+    { "secret-key": POCKETFI_SECRET }
+  ];
+
+  let data = {};
+  let bank = null;
+
+  for (const auth of authTries) {
+    const r = await fetch("https://api.pocketfi.ng/api/v1/virtual-accounts/create", {
+      method: "POST",
+      headers: Object.assign({ "Content-Type": "application/json" }, auth),
+      body: JSON.stringify(payload)
+    });
+    data = await r.json().catch(function () { return {}; });
+    bank = data.banks && data.banks[0] ? data.banks[0] : null;
+    if (bank && bank.accountNumber) break;
+    const msg = String(data.message || data.error || "");
+    if (!msg.toLowerCase().includes("unauthorized")) break;
+  }
+
   if (!bank || !bank.accountNumber) {
-    await tg("sendMessage", { chat_id: ADMIN_ID, text: "PocketFi VA error\n" + JSON.stringify(data).slice(0, 1000) });
+    await tg("sendMessage", {
+      chat_id: ADMIN_ID,
+      text: "PocketFi VA error\n" + JSON.stringify(data).slice(0, 1000)
+    });
     return null;
   }
+
   const order = {
     chatId: chatId, key: key, amount: CLASSES[key].amount,
     account: String(bank.accountNumber), name: d.name,
     email: d.email, phone: d.phone, time: Date.now()
   };
+
   const saved = await saveOrder(order);
   if (!saved) {
-    await tg("sendMessage", { chat_id: ADMIN_ID, text: "ACADEMY DB not found. Send /dbsetup to bot." });
+    await tg("sendMessage", {
+      chat_id: ADMIN_ID,
+      text: "ACADEMY DB not found. Send /dbsetup to bot."
+    });
     return null;
   }
+
   return bank;
 }
 
@@ -242,8 +277,8 @@ export default async function handler(req, res) {
         }
         const db = await readDB();
         out += "db: " + (db ? "WORKING" : "NOT SETUP, send /dbsetup") + "\n";
-        out += "pocketfi secret: " + (POCKETFI_SECRET ? "added" : "EMPTY") + "\n";
-        out += "pocketfi business: " + (POCKETFI_BUSINESS_ID ? "added" : "EMPTY");
+        out += "pocketfi secret: " + (POCKETFI_SECRET ? "added ..." + POCKETFI_SECRET.slice(-4) : "EMPTY") + "\n";
+        out += "pocketfi business: " + (POCKETFI_BUSINESS_ID || "EMPTY");
         await tg("sendMessage", { chat_id: chatId, text: out });
       } else if (m.forward_from_chat && userId === ADMIN_ID) {
         await tg("sendMessage", { chat_id: chatId, text: "Channel: " + (m.forward_from_chat.title || "") + "\nChannel ID:\n" + m.forward_from_chat.id });
