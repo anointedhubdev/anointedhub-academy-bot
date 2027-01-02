@@ -33,24 +33,15 @@ function B(t, d, s, i) { const b = { text: t, callback_data: d, style: s }; if (
 function BU(t, u, s, i) { const b = { text: t, url: u, style: s }; if (ICONS[i]) b.icon_custom_emoji_id = ICONS[i]; return b; }
 function BC(t, c, s, i) { const b = { text: t, copy_text: { text: c }, style: s }; if (ICONS[i]) b.icon_custom_emoji_id = ICONS[i]; return b; }
 
-const userState = new Map();
-const userOrder = new Map();
-const userDetails = new Map();
-
 async function tg(method, body) {
   try {
-    const r = await fetch(API + "/" + method, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    });
+    const r = await fetch(API + "/" + method, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     return await r.json();
   } catch (e) { return { ok: false, description: e.message }; }
 }
 
-function esc(s) {
-  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function money(n) { return "₦" + Number(n).toLocaleString("en-NG"); }
 
 async function show(chatId, msgId, text, buttons) {
   text = text + "\n\n━━━━━━━━━━━━━━━━━━━━";
@@ -78,39 +69,41 @@ async function readDB() {
   const pin = r.ok && r.result ? r.result.pinned_message : null;
   if (!pin || !pin.text || !pin.text.startsWith("ACADEMY_DB")) return null;
   try {
-    return { msgId: pin.message_id, data: JSON.parse(pin.text.substring(11).trim()) };
+    const data = JSON.parse(pin.text.substring(11).trim());
+    data.orders = data.orders || {};
+    data.users = data.users || {};
+    data.temp = data.temp || {};
+    return { msgId: pin.message_id, data: data };
   } catch (e) { return null; }
 }
 
-async function saveOrder(order) {
-  const db = await readDB();
-  if (!db) return false;
-  db.data.orders = db.data.orders || {};
-  db.data.orders[order.account] = order;
-  const r = await tg("editMessageText", {
-    chat_id: DB_CHANNEL_ID, message_id: db.msgId,
-    text: "ACADEMY_DB\n" + JSON.stringify(db.data)
-  });
+async function writeDB(db) {
+  const r = await tg("editMessageText", { chat_id: DB_CHANNEL_ID, message_id: db.msgId, text: "ACADEMY_DB\n" + JSON.stringify(db.data) });
   return r.ok;
 }
 
+async function getUser(chatId) {
+  const db = await readDB();
+  return db ? db.data.users[String(chatId)] || null : null;
+}
+
+const HOME = { inline_keyboard: [
+  [B("ᴄʟᴀssᴇs", "classes", "success", "classes"), B("ᴘʀɪᴄᴇs", "prices", "primary", "prices")],
+  [B("ᴍʏ ᴀᴄᴄᴏᴜɴᴛ", "myaccount", "primary", "verify"), B("ʙᴜɴᴅʟᴇ", "class:bundle", "danger", "bundle")],
+  [B("sᴜᴘᴘᴏʀᴛ ᴀᴄᴀᴅᴇᴍʏ", "supportacademy", "success", "support"), B("sᴜᴘᴘᴏʀᴛ", "support", "danger", "support")]
+]};
+
+function homeText(name) {
+  return "ᴀɴᴏɪɴᴛᴇᴅʜᴜʙ ᴀᴄᴀᴅᴇᴍʏ\n\nHello <b>" + esc(name) + "</b>, welcome.\n\n<blockquote>Learn Skills. Build Products. Get Clients.\n\nCreate your account once. Use am for every payment.</blockquote>\n\nChoose:";
+}
+
 async function forceJoin(chatId, msgId, name) {
-  return show(chatId, msgId,
-    "ᴀɴᴏɪɴᴛᴇᴅʜᴜʙ ᴀᴄᴀᴅᴇᴍʏ\n\nHello <b>" + esc(name) + "</b>, welcome.\n\n<blockquote>Join all channels below first, then press Verify.</blockquote>",
+  return show(chatId, msgId, "ᴀɴᴏɪɴᴛᴇᴅʜᴜʙ ᴀᴄᴀᴅᴇᴍʏ\n\nHello <b>" + esc(name) + "</b>, welcome.\n\n<blockquote>Join all channels below first, then press Verify.</blockquote>",
     { inline_keyboard: [
       [BU(FORCE[0].name, FORCE[0].url, "primary", "channel"), BU(FORCE[1].name, FORCE[1].url, "primary", "channel")],
       [BU(FORCE[2].name, FORCE[2].url, "primary", "channel"), BU(FORCE[3].name, FORCE[3].url, "primary", "channel")],
       [B("ᴠᴇʀɪꜰʏ", "verify", "success", "verify"), B("sᴜᴘᴘᴏʀᴛ", "support", "danger", "support")]
     ]});
-}
-
-const HOME = { inline_keyboard: [
-  [B("ᴄʟᴀssᴇs", "classes", "success", "classes"), B("ᴘʀɪᴄᴇs", "prices", "primary", "prices")],
-  [B("ʙᴜɴᴅʟᴇ", "class:bundle", "danger", "bundle"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]
-]};
-
-function homeText(name) {
-  return "ᴀɴᴏɪɴᴛᴇᴅʜᴜʙ ᴀᴄᴀᴅᴇᴍʏ\n\nHello <b>" + esc(name) + "</b>, welcome.\n\n<blockquote>Learn Skills. Build Products. Get Clients.\n\nPay monthly. Private class after payment.</blockquote>\n\nChoose:";
 }
 
 async function classesMenu(chatId, msgId) {
@@ -140,83 +133,126 @@ async function classMenu(chatId, msgId, key) {
     ]});
 }
 
-async function guideMenu(chatId, msgId, key) {
-  const c = CLASSES[key];
+async function startCreate(chatId, msgId, intent) {
+  const db = await readDB();
+  if (!db) return show(chatId, msgId, "<blockquote>Account system not ready. Contact support.</blockquote>", HOME);
+  db.data.temp[String(chatId)] = { step: "name", intent: intent, msgId: msgId };
+  await writeDB(db);
   return show(chatId, msgId,
-    "ʜᴏᴡ ᴛᴏ ᴘᴀʏ\n\n<blockquote>Class: " + c.name + "\nAmount: " + c.price + "\n\nStep 1: Send your full name, email and phone\nStep 2: Bot creates your personal virtual account\nStep 3: Transfer exact amount to that account\nStep 4: Bot confirms payment automatically\nStep 5: Bot sends your private class link here\n\nNo need to send proof.</blockquote>",
-    { inline_keyboard: [
-      [B("ᴄᴏɴᴛɪɴᴜᴇ", "details:" + key, "success", "verify"), B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home")],
-      [B("ᴄʟᴀssᴇs", "classes", "primary", "classes"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]
-    ]});
+    "ᴄʀᴇᴀᴛᴇ ᴀᴄᴄᴏᴜɴᴛ\n\n<blockquote>Na this account you go use for every payment for Academy. You no go create am again.\n\nStep 1 of 3\nSend your full name:</blockquote>",
+    { inline_keyboard: [[B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]] });
 }
 
-async function detailsMenu(chatId, msgId, key) {
-  userOrder.set(chatId, key);
-  userState.set(chatId, "details");
-  return show(chatId, msgId,
-    "sᴛᴇᴘ 𝟣: ʏᴏᴜʀ ᴅᴇᴛᴀɪʟs\n\n<blockquote>Send in one message like this:\n\nFull Name | email@gmail.com | 08012345678\n\nUse your real full name.\nUse email you can open.\nUse phone number that is active.\nCheck spelling before sending.</blockquote>",
-    { inline_keyboard: [
-      [B("ʙᴀᴄᴋ", "pay:" + key, "primary", "another"), B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home")],
-      [B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support"), B("ᴄʟᴀssᴇs", "classes", "success", "classes")]
-    ]});
+async function askNext(chatId, temp) {
+  if (temp.step === "email") {
+    return show(chatId, temp.msgId, "ᴄʀᴇᴀᴛᴇ ᴀᴄᴄᴏᴜɴᴛ\n\n<blockquote>Name: " + esc(temp.name) + "\n\nStep 2 of 3\nSend your email address:</blockquote>",
+      { inline_keyboard: [[B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]] });
+  }
+  if (temp.step === "phone") {
+    return show(chatId, temp.msgId, "ᴄʀᴇᴀᴛᴇ ᴀᴄᴄᴏᴜɴᴛ\n\n<blockquote>Name: " + esc(temp.name) + "\nEmail: " + esc(temp.email) + "\n\nStep 3 of 3\nSend your phone number:</blockquote>",
+      { inline_keyboard: [[B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]] });
+  }
+  if (temp.step === "confirm") {
+    return show(chatId, temp.msgId, "ᴄᴏɴꜰɪʀᴍ ᴅᴇᴛᴀɪʟs\n\n<blockquote>Name: " + esc(temp.name) + "\nEmail: " + esc(temp.email) + "\nPhone: " + esc(temp.phone) + "\n\nCheck am well. Na this details your account go carry.</blockquote>",
+      { inline_keyboard: [
+        [B("ᴄʀᴇᴀᴛᴇ ᴀᴄᴄᴏᴜɴᴛ", "create", "success", "verify"), B("sᴛᴀʀᴛ ᴀɢᴀɪɴ", "restartcreate", "primary", "another")],
+        [B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]
+      ]});
+  }
 }
 
-async function confirmMenu(chatId, msgId) {
-  const key = userOrder.get(chatId) || "bundle";
-  const d = userDetails.get(chatId);
-  if (!d) return detailsMenu(chatId, msgId, key);
-  return show(chatId, msgId,
-    "ᴄᴏɴꜰɪʀᴍ ᴅᴇᴛᴀɪʟs\n\n<blockquote>Name: " + esc(d.name) + "\nEmail: " + esc(d.email) + "\nPhone: " + esc(d.phone) + "\n\nClass: " + CLASSES[key].name + "\nAmount: " + CLASSES[key].price + "\n\nCheck everything well before you continue.</blockquote>",
-    { inline_keyboard: [
-      [B("ᴄʀᴇᴀᴛᴇ ᴀᴄᴄᴏᴜɴᴛ", "create", "success", "verify"), B("ᴇᴅɪᴛ", "details:" + key, "primary", "another")],
-      [B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]
-    ]});
-}
-
-async function createVirtualAccount(chatId, key, d) {
-  const parts = d.name.trim().split(/\s+/);
-  const payload = {
-    first_name: parts[0],
-    last_name: parts.slice(1).join(" ") || "Student",
-    phone: d.phone,
-    email: d.email,
-    amount: CLASSES[key].amount,
-    type: "dynamic",
-    businessId: POCKETFI_BUSINESS_ID,
-    bank: "kuda"
-  };
-
+async function createAccount(chatId, temp) {
+  const parts = temp.name.trim().split(/\s+/);
   const r = await fetch("https://api.pocketfi.ng/api/v1/virtual-accounts/create", {
     method: "POST",
-    headers: {
-      "Authorization": "Bearer " + POCKETFI_PUBLIC,
-      "Content-Type": "application/json",
-      "Accept": "application/json"
-    },
-    body: JSON.stringify(payload)
+    headers: { "Authorization": "Bearer " + POCKETFI_PUBLIC, "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({
+      first_name: parts[0],
+      last_name: parts.slice(1).join(" ") || "Student",
+      phone: temp.phone, email: temp.email,
+      businessId: POCKETFI_BUSINESS_ID, bank: "kuda"
+    })
   });
-
   const data = await r.json().catch(function () { return {}; });
   const bank = data.banks && data.banks[0] ? data.banks[0] : null;
-
   if (!bank || !bank.accountNumber) {
-    await tg("sendMessage", {
-      chat_id: ADMIN_ID,
-      text: "PocketFi VA error\n" + JSON.stringify(data).slice(0, 1000)
-    });
+    await tg("sendMessage", { chat_id: ADMIN_ID, text: "PocketFi VA error\n" + JSON.stringify(data).slice(0, 1000) });
     return null;
   }
+  const user = {
+    chatId: chatId, name: temp.name, email: temp.email, phone: temp.phone,
+    account: String(bank.accountNumber), bankName: bank.bankName || "Kuda",
+    accountName: bank.accountName || temp.name
+  };
+  const db = await readDB();
+  if (!db) return null;
+  db.data.users[String(chatId)] = user;
+  delete db.data.temp[String(chatId)];
+  await writeDB(db);
+  return user;
+}
 
-  const saved = await saveOrder({
-    chatId: chatId, key: key, amount: CLASSES[key].amount,
-    account: String(bank.accountNumber), name: d.name,
-    email: d.email, phone: d.phone, time: Date.now()
-  });
-  if (!saved) {
-    await tg("sendMessage", { chat_id: ADMIN_ID, text: "ACADEMY DB not found. Send /dbsetup to bot." });
-    return null;
+async function showTransfer(chatId, msgId, user, key, amount) {
+  const db = await readDB();
+  if (!db) return show(chatId, msgId, "<blockquote>Payment system not ready. Contact support.</blockquote>", HOME);
+  db.data.orders[user.account] = { chatId: chatId, key: key, amount: String(amount), account: user.account, name: user.name, email: user.email, phone: user.phone, time: Date.now() };
+  await writeDB(db);
+
+  const title = key === "support" ? "sᴜᴘᴘᴏʀᴛ ᴀᴄᴀᴅᴇᴍʏ" : CLASSES[key].name;
+  return show(chatId, msgId,
+    "ᴛʀᴀɴsꜰᴇʀ\n\n<blockquote>" + title + "\nAmount: " + money(amount) + "\n\nBank: " + esc(user.bankName) + "\nAccount Name: " + esc(user.accountName) + "\n\nTap account number to copy:</blockquote>\n<code>" + user.account + "</code>\n\n<blockquote>Transfer exact amount to your account above.\nNa your permanent Academy account be this.\nAfter payment, wait here. Confirmation go come automatically.\nNo need to send proof.</blockquote>",
+    { inline_keyboard: [
+      [BC("ᴄᴏᴘʏ", user.account, "primary", "another"), B("ᴍʏ ᴀᴄᴄᴏᴜɴᴛ", "myaccount", "success", "verify")],
+      [B("ʜᴏᴍᴇ", "home", "danger", "home"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]
+    ]});
+}
+
+async function payClass(chatId, msgId, key) {
+  const user = await getUser(chatId);
+  if (!user) {
+    return show(chatId, msgId,
+      "ʜᴏᴡ ᴛᴏ ᴘᴀʏ\n\n<blockquote>Class: " + CLASSES[key].name + "\nAmount: " + CLASSES[key].price + "\n\nFirst create your Academy account once.\nNa that account you go use pay for this class and every other payment.\n\nAfter you create am, transfer exact amount, bot go confirm am and send your private class link.</blockquote>",
+      { inline_keyboard: [
+        [B("ᴄʀᴇᴀᴛᴇ ᴀᴄᴄᴏᴜɴᴛ", "startcreate:" + key, "success", "verify"), B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home")],
+        [B("ᴄʟᴀssᴇs", "classes", "primary", "classes"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]
+      ]});
   }
-  return bank;
+  return showTransfer(chatId, msgId, user, key, CLASSES[key].amount);
+}
+
+async function supportAcademy(chatId, msgId) {
+  const user = await getUser(chatId);
+  if (!user) {
+    return show(chatId, msgId,
+      "sᴜᴘᴘᴏʀᴛ ᴀᴄᴀᴅᴇᴍʏ\n\n<blockquote>This one no be class payment.\nNa support to help Academy grow.\n\nFirst create your Academy account once, then enter any amount you wan support with.</blockquote>",
+      { inline_keyboard: [
+        [B("ᴄʀᴇᴀᴛᴇ ᴀᴄᴄᴏᴜɴᴛ", "startcreate:support", "success", "verify"), B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home")],
+        [B("ʜᴏᴍᴇ", "home", "primary", "home"), B("ᴄʟᴀssᴇs", "classes", "primary", "classes")]
+      ]});
+  }
+  const db = await readDB();
+  db.data.temp[String(chatId)] = { step: "supportamount", intent: "support", msgId: msgId };
+  await writeDB(db);
+  return show(chatId, msgId,
+    "sᴜᴘᴘᴏʀᴛ ᴀᴄᴀᴅᴇᴍʏ\n\n<blockquote>This one no be class payment.\nNa support to help Academy grow.\n\nSend amount you wan support with, example: 5000</blockquote>",
+    { inline_keyboard: [[B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"), B("ʜᴏᴍᴇ", "home", "primary", "home")]] });
+}
+
+async function myAccount(chatId, msgId) {
+  const user = await getUser(chatId);
+  if (!user) {
+    return show(chatId, msgId, "ᴍʏ ᴀᴄᴄᴏᴜɴᴛ\n\n<blockquote>You never create account yet.\nCreate am once, use am for every payment.</blockquote>",
+      { inline_keyboard: [
+        [B("ᴄʀᴇᴀᴛᴇ ᴀᴄᴄᴏᴜɴᴛ", "startcreate:home", "success", "verify"), B("ʜᴏᴍᴇ", "home", "danger", "home")],
+        [B("ᴄʟᴀssᴇs", "classes", "primary", "classes"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]
+      ]});
+  }
+  return show(chatId, msgId,
+    "ᴍʏ ᴀᴄᴄᴏᴜɴᴛ\n\n<blockquote>Name: " + esc(user.name) + "\nEmail: " + esc(user.email) + "\nPhone: " + esc(user.phone) + "\n\nBank: " + esc(user.bankName) + "\nAccount Name: " + esc(user.accountName) + "\n\nTap account number to copy:</blockquote>\n<code>" + user.account + "</code>\n\n<blockquote>Na this account you go use for class payment and Support Academy.</blockquote>",
+    { inline_keyboard: [
+      [BC("ᴄᴏᴘʏ", user.account, "primary", "another"), B("ᴄʟᴀssᴇs", "classes", "success", "classes")],
+      [B("sᴜᴘᴘᴏʀᴛ ᴀᴄᴀᴅᴇᴍʏ", "supportacademy", "success", "support"), B("ʜᴏᴍᴇ", "home", "danger", "home")]
+    ]});
 }
 
 export default async function handler(req, res) {
@@ -232,47 +268,75 @@ export default async function handler(req, res) {
       const premium = (m.entities || []).filter(function (e) { return e.type === "custom_emoji"; });
 
       if (raw === "/dbsetup" && userId === ADMIN_ID) {
-        const sent = await tg("sendMessage", { chat_id: DB_CHANNEL_ID, text: "ACADEMY_DB\n" + JSON.stringify({ orders: {} }) });
+        const sent = await tg("sendMessage", { chat_id: DB_CHANNEL_ID, text: "ACADEMY_DB\n" + JSON.stringify({ orders: {}, users: {}, temp: {} }) });
         if (sent.ok) {
           await tg("pinChatMessage", { chat_id: DB_CHANNEL_ID, message_id: sent.result.message_id, disable_notification: true });
           await tg("sendMessage", { chat_id: chatId, text: "DB ready. Do not unpin or delete ACADEMY_DB message." });
-        } else {
-          await tg("sendMessage", { chat_id: chatId, text: "DB setup failed: " + sent.description });
-        }
+        } else await tg("sendMessage", { chat_id: chatId, text: "DB setup failed: " + sent.description });
       } else if (raw === "/check" && userId === ADMIN_ID) {
-        let out = "Channel ID check:\n";
+        let out = "Check:\n";
         for (const k of ["website", "video", "graphics", "editing", "bot"]) {
           const id = CLASSES[k].channel;
-          out += k + ": " + (id ? "added ..." + String(id).slice(-4) : "EMPTY") + "\n";
-          if (id) {
-            const t = await tg("createChatInviteLink", { chat_id: id, member_limit: 1, expire_date: Math.floor(Date.now() / 1000) + 3600 });
-            out += "  invite: " + (t.ok ? "WORKING" : t.description) + "\n";
-          }
+          const t = await tg("createChatInviteLink", { chat_id: id, member_limit: 1, expire_date: Math.floor(Date.now() / 1000) + 3600 });
+          out += k + ": " + (t.ok ? "WORKING" : t.description) + "\n";
         }
         const db = await readDB();
-        out += "db: " + (db ? "WORKING" : "NOT SETUP, send /dbsetup") + "\n";
-        out += "pocketfi public: " + (POCKETFI_PUBLIC ? "added ..." + POCKETFI_PUBLIC.slice(-4) : "EMPTY, add POCKETFI_PUBLIC_KEY") + "\n";
+        out += "db: " + (db ? "WORKING" : "NOT SETUP") + "\n";
+        out += "pocketfi public: " + (POCKETFI_PUBLIC ? "added ..." + POCKETFI_PUBLIC.slice(-4) : "EMPTY") + "\n";
         out += "pocketfi business: " + (POCKETFI_BUSINESS_ID || "EMPTY");
         await tg("sendMessage", { chat_id: chatId, text: out });
       } else if (m.forward_from_chat && userId === ADMIN_ID) {
-        await tg("sendMessage", { chat_id: chatId, text: "Channel: " + (m.forward_from_chat.title || "") + "\nChannel ID:\n" + m.forward_from_chat.id });
+        await tg("sendMessage", { chat_id: chatId, text: "Channel ID:\n" + m.forward_from_chat.id });
       } else if (premium.length) {
         await tg("sendMessage", { chat_id: chatId, text: "Premium Icon ID:\n" + premium.map(function (e) { return e.custom_emoji_id; }).join("\n") });
-      } else if (userState.get(chatId) === "details") {
-        const p = raw.split("|").map(function (s) { return s.trim(); });
-        if (p.length < 3 || !p[1].includes("@") || p[2].replace(/\D/g, "").length < 10) {
-          await show(chatId, null, "<blockquote>Details not correct. Send like this:\n\nFull Name | email@gmail.com | 08012345678</blockquote>",
-            { inline_keyboard: [[B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]] });
-        } else {
-          userState.set(chatId, "");
-          userDetails.set(chatId, { name: p[0], email: p[1], phone: p[2] });
-          await confirmMenu(chatId, null);
-        }
-      } else if (!(await isJoined(userId))) {
-        await forceJoin(chatId, null, name);
       } else {
-        userState.set(chatId, "");
-        await show(chatId, null, homeText(name), HOME);
+        const db = await readDB();
+        const temp = db ? db.data.temp[String(chatId)] : null;
+        if (temp && temp.step && raw && !raw.startsWith("/")) {
+          await tg("deleteMessage", { chat_id: chatId, message_id: m.message_id });
+          if (temp.step === "name") {
+            if (raw.split(/\s+/).length < 2) {
+              await show(chatId, temp.msgId, "<blockquote>Send full name, first name and last name:</blockquote>",
+                { inline_keyboard: [[B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]] });
+            } else {
+              temp.name = raw; temp.step = "email";
+              db.data.temp[String(chatId)] = temp; await writeDB(db);
+              await askNext(chatId, temp);
+            }
+          } else if (temp.step === "email") {
+            if (!raw.includes("@") || !raw.includes(".")) {
+              await show(chatId, temp.msgId, "<blockquote>Email no correct. Send email again:</blockquote>",
+                { inline_keyboard: [[B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]] });
+            } else {
+              temp.email = raw.toLowerCase(); temp.step = "phone";
+              db.data.temp[String(chatId)] = temp; await writeDB(db);
+              await askNext(chatId, temp);
+            }
+          } else if (temp.step === "phone") {
+            if (raw.replace(/\D/g, "").length < 10) {
+              await show(chatId, temp.msgId, "<blockquote>Phone number no correct. Send phone again:</blockquote>",
+                { inline_keyboard: [[B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]] });
+            } else {
+              temp.phone = raw; temp.step = "confirm";
+              db.data.temp[String(chatId)] = temp; await writeDB(db);
+              await askNext(chatId, temp);
+            }
+          } else if (temp.step === "supportamount") {
+            const amount = raw.replace(/[^0-9]/g, "");
+            if (!amount || Number(amount) < 100) {
+              await show(chatId, temp.msgId, "<blockquote>Send correct amount, minimum 100. Example: 5000</blockquote>",
+                { inline_keyboard: [[B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"), B("ʜᴏᴍᴇ", "home", "primary", "home")]] });
+            } else {
+              const user = db.data.users[String(chatId)];
+              delete db.data.temp[String(chatId)]; await writeDB(db);
+              await showTransfer(chatId, temp.msgId, user, "support", amount);
+            }
+          }
+        } else if (!(await isJoined(userId))) {
+          await forceJoin(chatId, null, name);
+        } else {
+          await show(chatId, null, homeText(name), HOME);
+        }
       }
     }
 
@@ -286,54 +350,50 @@ export default async function handler(req, res) {
       await tg("answerCallbackQuery", { callback_query_id: q.id });
 
       if (data === "support") {
-        await show(chatId, msgId, "<blockquote>Contact support below. Tell support the class you want or payment you made.</blockquote>",
+        await show(chatId, msgId, "<blockquote>Contact support below.</blockquote>",
           { inline_keyboard: [[BU("ᴏᴘᴇɴ sᴜᴘᴘᴏʀᴛ", "https://t.me/anointedhubbot?start=_tgr_af17IfAxOTk0", "success", "support"), B("ʜᴏᴍᴇ", "home", "danger", "home")]] });
       } else if (data === "verify") {
         if (await isJoined(userId)) await show(chatId, msgId, homeText(name), HOME);
-        else {
-          await tg("answerCallbackQuery", { callback_query_id: q.id, text: "Join all channels first.", show_alert: true });
-          await forceJoin(chatId, msgId, name);
-        }
+        else await forceJoin(chatId, msgId, name);
       } else if (!(await isJoined(userId))) {
         await forceJoin(chatId, msgId, name);
       } else if (data === "home") {
-        userState.set(chatId, "");
+        const db = await readDB();
+        if (db) { delete db.data.temp[String(chatId)]; await writeDB(db); }
         await show(chatId, msgId, homeText(name), HOME);
-      } else if (data === "classes") {
-        await classesMenu(chatId, msgId);
-      } else if (data === "prices") {
-        await pricesMenu(chatId, msgId);
-      } else if (data.startsWith("class:")) {
-        await classMenu(chatId, msgId, data.split(":")[1]);
-      } else if (data.startsWith("pay:")) {
-        userOrder.set(chatId, data.split(":")[1]);
-        await guideMenu(chatId, msgId, data.split(":")[1]);
-      } else if (data.startsWith("details:")) {
-        await detailsMenu(chatId, msgId, data.split(":")[1]);
+      } else if (data === "classes") await classesMenu(chatId, msgId);
+      else if (data === "prices") await pricesMenu(chatId, msgId);
+      else if (data === "myaccount") await myAccount(chatId, msgId);
+      else if (data === "supportacademy") await supportAcademy(chatId, msgId);
+      else if (data.startsWith("class:")) await classMenu(chatId, msgId, data.split(":")[1]);
+      else if (data.startsWith("pay:")) await payClass(chatId, msgId, data.split(":")[1]);
+      else if (data.startsWith("startcreate:")) await startCreate(chatId, msgId, data.split(":")[1]);
+      else if (data === "restartcreate") {
+        const db = await readDB();
+        const intent = db && db.data.temp[String(chatId)] ? db.data.temp[String(chatId)].intent : "home";
+        await startCreate(chatId, msgId, intent);
       } else if (data === "create") {
-        const key = userOrder.get(chatId) || "bundle";
-        const d = userDetails.get(chatId);
-        if (!d) {
-          await detailsMenu(chatId, msgId, key);
+        const db = await readDB();
+        const temp = db ? db.data.temp[String(chatId)] : null;
+        if (!temp || temp.step !== "confirm") {
+          await startCreate(chatId, msgId, "home");
         } else {
-          await show(chatId, msgId,
-            "sᴛᴇᴘ 𝟤: ᴄʀᴇᴀᴛɪɴɢ ᴀᴄᴄᴏᴜɴᴛ\n\n<blockquote>Creating your virtual account, please wait...</blockquote>",
+          await show(chatId, msgId, "ᴄʀᴇᴀᴛɪɴɢ ᴀᴄᴄᴏᴜɴᴛ\n\n<blockquote>Creating your permanent Academy account, please wait...</blockquote>",
             { inline_keyboard: [[B("ᴘʟᴇᴀsᴇ ᴡᴀɪᴛ", "home", "primary", "another"), B("sᴜᴘᴘᴏʀᴛ", "support", "danger", "support")]] });
-          const bank = await createVirtualAccount(chatId, key, d);
-          if (!bank) {
-            await show(chatId, null,
-              "<blockquote>Could not create account now. Check your details and try again, or contact support.</blockquote>",
+          const intent = temp.intent;
+          const user = await createAccount(chatId, temp);
+          if (!user) {
+            await show(chatId, msgId, "<blockquote>Could not create account now. Try again or contact support.</blockquote>",
               { inline_keyboard: [
-                [B("ᴛʀʏ ᴀɢᴀɪɴ", "details:" + key, "success", "verify"), B("sᴜᴘᴘᴏʀᴛ", "support", "danger", "support")],
+                [B("ᴛʀʏ ᴀɢᴀɪɴ", "startcreate:" + intent, "success", "verify"), B("sᴜᴘᴘᴏʀᴛ", "support", "danger", "support")],
                 [B("ʜᴏᴍᴇ", "home", "primary", "home"), B("ᴄʟᴀssᴇs", "classes", "primary", "classes")]
               ]});
+          } else if (intent === "support") {
+            await supportAcademy(chatId, msgId);
+          } else if (CLASSES[intent]) {
+            await showTransfer(chatId, msgId, user, intent, CLASSES[intent].amount);
           } else {
-            await show(chatId, null,
-              "sᴛᴇᴘ 𝟥: ᴛʀᴀɴsꜰᴇʀ\n\n<blockquote>Class: " + CLASSES[key].name + "\nAmount: " + CLASSES[key].price + "\n\nBank: " + esc(bank.bankName || "Kuda") + "\nAccount Name: " + esc(bank.accountName || d.name) + "\n\nTap account number to copy:</blockquote>\n<code>" + bank.accountNumber + "</code>\n\n<blockquote>Transfer exact amount only.\nDo not transfer twice.\nAfter payment, wait here. Your private class link will come automatically.\nNo need to send proof.</blockquote>",
-              { inline_keyboard: [
-                [BC("ᴄᴏᴘʏ", String(bank.accountNumber), "primary", "another"), B("ᴄʟᴀssᴇs", "classes", "success", "classes")],
-                [B("ʜᴏᴍᴇ", "home", "danger", "home"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]
-              ]});
+            await myAccount(chatId, msgId);
           }
         }
       }
