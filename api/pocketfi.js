@@ -4,7 +4,7 @@ const TOKEN = process.env.BOT_TOKEN;
 const API = "https://api.telegram.org/bot" + TOKEN;
 const ADMIN_ID = 6477524671;
 const DB_CHANNEL_ID = process.env.DB_CHANNEL_ID || "-1005842632395";
-const SECRET = process.env.POCKETFI_SECRET_KEY || "";
+const SECRET = (process.env.POCKETFI_SECRET_KEY || "").trim();
 
 export const config = { api: { bodyParser: false } };
 export const maxDuration = 60;
