@@ -44,7 +44,6 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").
 function money(n) { return "₦" + Number(n).toLocaleString("en-NG"); }
 
 async function show(chatId, msgId, text, buttons) {
-  text = text + "\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━";
   const body = { chat_id: chatId, text: text, parse_mode: "HTML", reply_markup: buttons };
   if (msgId) {
     body.message_id = msgId;
@@ -88,7 +87,7 @@ async function getUser(chatId) {
 const HOME = { inline_keyboard: [
   [B("ᴄʟᴀssᴇs", "classes", "success", "classes"), B("ᴘʀɪᴄᴇs", "prices", "primary", "prices")],
   [B("ᴀᴄᴄᴏᴜɴᴛ", "myaccount", "primary", "verify"), B("ʙᴜɴᴅʟᴇ", "class:bundle", "danger", "bundle")],
-  [B("❤️ sᴜᴘᴘᴏʀᴛ", "supportacademy", "success", "support"), B("ʜᴇʟᴘ", "support", "danger", "support")]
+  [B("❤️ sᴜᴘᴘᴏʀᴛ", "supportacademy", "success"), B("ʜᴇʟᴘ", "support", "danger", "support")]
 ]};
 
 function homeText(name) {
@@ -239,7 +238,7 @@ async function myAccount(chatId, msgId) {
     "ᴍʏ ᴀᴄᴄᴏᴜɴᴛ\n\n<blockquote>Name: " + esc(user.name) + "\nEmail: " + esc(user.email) + "\nPhone: " + esc(user.phone) + "\n\nBank: " + esc(user.bankName) + "\nAccount Name: " + esc(user.accountName) + "\n\nTap the account number to copy:</blockquote>\n<code>" + user.account + "</code>\n\n<blockquote>This is the account you will use for class payments and Support Academy.</blockquote>",
     { inline_keyboard: [
       [BC("ᴄᴏᴘʏ", user.account, "primary", "another"), B("ᴄʟᴀssᴇs", "classes", "success", "classes")],
-      [B("❤️ sᴜᴘᴘᴏʀᴛ", "supportacademy", "success", "support"), B("ʜᴏᴍᴇ", "home", "danger", "home")]
+      [B("❤️ sᴜᴘᴘᴏʀᴛ", "supportacademy", "success"), B("ʜᴏᴍᴇ", "home", "danger", "home")]
     ]});
 }
 
