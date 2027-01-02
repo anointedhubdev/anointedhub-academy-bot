@@ -2,7 +2,7 @@ const TOKEN = process.env.BOT_TOKEN;
 const API = "https://api.telegram.org/bot" + TOKEN;
 const ADMIN_ID = 6477524671;
 const DB_CHANNEL_ID = process.env.DB_CHANNEL_ID || "-1005842632395";
-const POCKETFI_SECRET = (process.env.POCKETFI_SECRET_KEY || "").trim();
+const POCKETFI_PUBLIC = (process.env.POCKETFI_PUBLIC_KEY || "").trim();
 const POCKETFI_BUSINESS_ID = (process.env.POCKETFI_BUSINESS_ID || "").trim();
 export const maxDuration = 60;
 
@@ -14,11 +14,11 @@ const FORCE = [
 ];
 
 const CLASSES = {
-  website: { name: "ᴡᴇʙsɪᴛᴇ ᴅᴇᴠᴇʟᴏᴘᴍᴇɴᴛ", price: "₦25,000", amount: "25000", channel: process.env.WEBSITE_CHANNEL_ID || "", about: "Learn how to build websites with your phone, put them online, create demo websites for businesses, find clients and sell websites for money." },
-  video: { name: "ᴀɪ ᴠɪᴅᴇᴏ ᴄʀᴇᴀᴛɪᴏɴ", price: "₦10,000", amount: "10000", channel: process.env.VIDEO_CHANNEL_ID || "", about: "Learn how to create story videos that people watch, share and follow, with story ideas, scenes, characters, voice and captions." },
-  graphics: { name: "ɢʀᴀᴘʜɪᴄ ᴅᴇsɪɢɴ", price: "₦10,000", amount: "10000", channel: process.env.GRAPHICS_CHANNEL_ID || "", about: "Learn how to design clean flyers, logos, banners and social media designs that businesses will pay for." },
-  editing: { name: "ᴠɪᴅᴇᴏ ᴇᴅɪᴛɪɴɢ ᴀɴᴅ ᴄʟɪᴘᴘɪɴɢ", price: "₦10,000", amount: "10000", channel: process.env.EDITING_CHANNEL_ID || "", about: "Learn how to edit videos and cut short clips that keep people watching, with captions, cuts, sound and hooks." },
-  bot: { name: "ᴛᴇʟᴇɢʀᴀᴍ ʙᴏᴛ ᴅᴇᴠᴇʟᴏᴘᴍᴇɴᴛ", price: "₦25,000", amount: "25000", channel: process.env.BOT_CHANNEL_ID || "", about: "Learn how to build Telegram bots that businesses and channel owners will pay for, with menus, buttons and payment flow." },
+  website: { name: "ᴡᴇʙsɪᴛᴇ ᴅᴇᴠᴇʟᴏᴘᴍᴇɴᴛ", price: "₦25,000", amount: "25000", channel: process.env.WEBSITE_CHANNEL_ID || "-1006095478093", about: "Learn how to build websites with your phone, put them online, create demo websites for businesses, find clients and sell websites for money." },
+  video: { name: "ᴀɪ ᴠɪᴅᴇᴏ ᴄʀᴇᴀᴛɪᴏɴ", price: "₦10,000", amount: "10000", channel: process.env.VIDEO_CHANNEL_ID || "-1005739568340", about: "Learn how to create story videos that people watch, share and follow, with story ideas, scenes, characters, voice and captions." },
+  graphics: { name: "ɢʀᴀᴘʜɪᴄ ᴅᴇsɪɢɴ", price: "₦10,000", amount: "10000", channel: process.env.GRAPHICS_CHANNEL_ID || "-1005974418806", about: "Learn how to design clean flyers, logos, banners and social media designs that businesses will pay for." },
+  editing: { name: "ᴠɪᴅᴇᴏ ᴇᴅɪᴛɪɴɢ ᴀɴᴅ ᴄʟɪᴘᴘɪɴɢ", price: "₦10,000", amount: "10000", channel: process.env.EDITING_CHANNEL_ID || "-1005951440594", about: "Learn how to edit videos and cut short clips that keep people watching, with captions, cuts, sound and hooks." },
+  bot: { name: "ᴛᴇʟᴇɢʀᴀᴍ ʙᴏᴛ ᴅᴇᴠᴇʟᴏᴘᴍᴇɴᴛ", price: "₦25,000", amount: "25000", channel: process.env.BOT_CHANNEL_ID || "-1005692277896", about: "Learn how to build Telegram bots that businesses and channel owners will pay for, with menus, buttons and payment flow." },
   bundle: { name: "ʙᴜɴᴅʟᴇ, ᴀʟʟ 𝟧 ᴄʟᴀssᴇs", price: "₦50,000", amount: "50000", channel: "", about: "Get all 5 classes: Website, AI Video, Graphic Design, Video Editing and Clipping, and Telegram Bot Development." }
 };
 
@@ -78,8 +78,7 @@ async function readDB() {
   const pin = r.ok && r.result ? r.result.pinned_message : null;
   if (!pin || !pin.text || !pin.text.startsWith("ACADEMY_DB")) return null;
   try {
-    const jsonText = pin.text.substring(11).trim();
-    return { msgId: pin.message_id, data: JSON.parse(jsonText) };
+    return { msgId: pin.message_id, data: JSON.parse(pin.text.substring(11).trim()) };
   } catch (e) { return null; }
 }
 
@@ -89,8 +88,7 @@ async function saveOrder(order) {
   db.data.orders = db.data.orders || {};
   db.data.orders[order.account] = order;
   const r = await tg("editMessageText", {
-    chat_id: DB_CHANNEL_ID,
-    message_id: db.msgId,
+    chat_id: DB_CHANNEL_ID, message_id: db.msgId,
     text: "ACADEMY_DB\n" + JSON.stringify(db.data)
   });
   return r.ok;
@@ -177,44 +175,29 @@ async function confirmMenu(chatId, msgId) {
 
 async function createVirtualAccount(chatId, key, d) {
   const parts = d.name.trim().split(/\s+/);
-  const first = parts[0];
-  const last = parts.slice(1).join(" ") || "Student";
-
   const payload = {
-    first_name: first,
-    last_name: last,
+    first_name: parts[0],
+    last_name: parts.slice(1).join(" ") || "Student",
     phone: d.phone,
     email: d.email,
     amount: CLASSES[key].amount,
     type: "dynamic",
     businessId: POCKETFI_BUSINESS_ID,
-    business_id: POCKETFI_BUSINESS_ID,
     bank: "kuda"
   };
 
-  const authTries = [
-    { "Authorization": "Bearer " + POCKETFI_SECRET },
-    { "Authorization": POCKETFI_SECRET },
-    { "x-api-key": POCKETFI_SECRET },
-    { "api-key": POCKETFI_SECRET },
-    { "secret-key": POCKETFI_SECRET }
-  ];
+  const r = await fetch("https://api.pocketfi.ng/api/v1/virtual-accounts/create", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + POCKETFI_PUBLIC,
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    },
+    body: JSON.stringify(payload)
+  });
 
-  let data = {};
-  let bank = null;
-
-  for (const auth of authTries) {
-    const r = await fetch("https://api.pocketfi.ng/api/v1/virtual-accounts/create", {
-      method: "POST",
-      headers: Object.assign({ "Content-Type": "application/json" }, auth),
-      body: JSON.stringify(payload)
-    });
-    data = await r.json().catch(function () { return {}; });
-    bank = data.banks && data.banks[0] ? data.banks[0] : null;
-    if (bank && bank.accountNumber) break;
-    const msg = String(data.message || data.error || "");
-    if (!msg.toLowerCase().includes("unauthorized")) break;
-  }
+  const data = await r.json().catch(function () { return {}; });
+  const bank = data.banks && data.banks[0] ? data.banks[0] : null;
 
   if (!bank || !bank.accountNumber) {
     await tg("sendMessage", {
@@ -224,21 +207,15 @@ async function createVirtualAccount(chatId, key, d) {
     return null;
   }
 
-  const order = {
+  const saved = await saveOrder({
     chatId: chatId, key: key, amount: CLASSES[key].amount,
     account: String(bank.accountNumber), name: d.name,
     email: d.email, phone: d.phone, time: Date.now()
-  };
-
-  const saved = await saveOrder(order);
+  });
   if (!saved) {
-    await tg("sendMessage", {
-      chat_id: ADMIN_ID,
-      text: "ACADEMY DB not found. Send /dbsetup to bot."
-    });
+    await tg("sendMessage", { chat_id: ADMIN_ID, text: "ACADEMY DB not found. Send /dbsetup to bot." });
     return null;
   }
-
   return bank;
 }
 
@@ -255,10 +232,7 @@ export default async function handler(req, res) {
       const premium = (m.entities || []).filter(function (e) { return e.type === "custom_emoji"; });
 
       if (raw === "/dbsetup" && userId === ADMIN_ID) {
-        const sent = await tg("sendMessage", {
-          chat_id: DB_CHANNEL_ID,
-          text: "ACADEMY_DB\n" + JSON.stringify({ orders: {} })
-        });
+        const sent = await tg("sendMessage", { chat_id: DB_CHANNEL_ID, text: "ACADEMY_DB\n" + JSON.stringify({ orders: {} }) });
         if (sent.ok) {
           await tg("pinChatMessage", { chat_id: DB_CHANNEL_ID, message_id: sent.result.message_id, disable_notification: true });
           await tg("sendMessage", { chat_id: chatId, text: "DB ready. Do not unpin or delete ACADEMY_DB message." });
@@ -277,7 +251,7 @@ export default async function handler(req, res) {
         }
         const db = await readDB();
         out += "db: " + (db ? "WORKING" : "NOT SETUP, send /dbsetup") + "\n";
-        out += "pocketfi secret: " + (POCKETFI_SECRET ? "added ..." + POCKETFI_SECRET.slice(-4) : "EMPTY") + "\n";
+        out += "pocketfi public: " + (POCKETFI_PUBLIC ? "added ..." + POCKETFI_PUBLIC.slice(-4) : "EMPTY, add POCKETFI_PUBLIC_KEY") + "\n";
         out += "pocketfi business: " + (POCKETFI_BUSINESS_ID || "EMPTY");
         await tg("sendMessage", { chat_id: chatId, text: out });
       } else if (m.forward_from_chat && userId === ADMIN_ID) {
@@ -287,8 +261,7 @@ export default async function handler(req, res) {
       } else if (userState.get(chatId) === "details") {
         const p = raw.split("|").map(function (s) { return s.trim(); });
         if (p.length < 3 || !p[1].includes("@") || p[2].replace(/\D/g, "").length < 10) {
-          await show(chatId, null,
-            "<blockquote>Details not correct. Send like this:\n\nFull Name | email@gmail.com | 08012345678</blockquote>",
+          await show(chatId, null, "<blockquote>Details not correct. Send like this:\n\nFull Name | email@gmail.com | 08012345678</blockquote>",
             { inline_keyboard: [[B("ᴄᴀɴᴄᴇʟ", "home", "danger", "home"), B("sᴜᴘᴘᴏʀᴛ", "support", "primary", "support")]] });
         } else {
           userState.set(chatId, "");
@@ -333,9 +306,8 @@ export default async function handler(req, res) {
       } else if (data.startsWith("class:")) {
         await classMenu(chatId, msgId, data.split(":")[1]);
       } else if (data.startsWith("pay:")) {
-        const key = data.split(":")[1];
-        userOrder.set(chatId, key);
-        await guideMenu(chatId, msgId, key);
+        userOrder.set(chatId, data.split(":")[1]);
+        await guideMenu(chatId, msgId, data.split(":")[1]);
       } else if (data.startsWith("details:")) {
         await detailsMenu(chatId, msgId, data.split(":")[1]);
       } else if (data === "create") {
